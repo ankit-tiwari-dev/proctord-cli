@@ -1,4 +1,4 @@
-// Wall time of one `ctrlplane hook PreToolUse` process with no daemon, the slowest path an agent waits on.
+// Wall time of one `proctord hook PreToolUse` process with no daemon, the slowest path an agent waits on.
 // Usage: node scripts/bench-hook.ts [--runs 30] [--check]
 // With --check it compares p95 with the "Hook latency, no daemon" row in CONSTRAINTS.md and the 1500 ms hook timeout.
 // Exit 0 pass, 1 over budget, 2 could not run.
@@ -27,12 +27,12 @@ function payloads(dir: string): string[] {
 }
 
 export function runBench(runs: number): number[] {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-bench-"));
+  const dir = mkdtempSync(join(tmpdir(), "proctord-bench-"));
   try {
-    mkdirSync(join(dir, ".ctrlplane"));
-    const env: NodeJS.ProcessEnv = { ...process.env, CTRLPLANE_HOME: join(dir, "user-home") };
+    mkdirSync(join(dir, ".proctord"));
+    const env: NodeJS.ProcessEnv = { ...process.env, PROCTORD_HOME: join(dir, "user-home") };
     delete env.CI;
-    delete env.CTRLPLANE_MODE;
+    delete env.PROCTORD_MODE;
     const inputs = payloads(dir);
     const times: number[] = [];
     for (let i = -2; i < runs; i++) {

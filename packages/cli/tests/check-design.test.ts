@@ -29,7 +29,7 @@ const RULES = {
 
 /** A repo whose `main` holds the rules and a clean backend, with `work` checked out on top of it. */
 function repo(): { dir: string; write: (path: string, text: string) => void; commit: (msg: string) => void } {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-check-design-"));
+  const dir = mkdtempSync(join(tmpdir(), "proctord-check-design-"));
   const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, stdio: "ignore" });
   const write = (path: string, text: string) => {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
@@ -43,7 +43,7 @@ function repo(): { dir: string; write: (path: string, text: string) => void; com
   git("config", "user.email", "test@example.invalid");
   git("config", "user.name", "test");
   git("config", "core.autocrlf", "false");
-  write(".ctrlplane/policies.json", JSON.stringify(RULES, null, 2));
+  write(".proctord/policies.json", JSON.stringify(RULES, null, 2));
   write("docs/DECISIONS.md", "## D-15 · No npm in the backend\n\n## D-7 · Five pages\n");
   write("backend/server.ts", `import { createServer } from "node:http";\n`);
   commit("base");
@@ -83,7 +83,7 @@ test("check-design fails a branch that breaks a rule, naming the decision, file 
 test("check-design reads the rules from the base, so a branch cannot delete the rule it breaks", () => {
   const { dir, write, commit } = repo();
   try {
-    write(".ctrlplane/policies.json", JSON.stringify({ version: 1 }));
+    write(".proctord/policies.json", JSON.stringify({ version: 1 }));
     write("backend/server.ts", `const x = require("lodash");\n`);
     commit("drops the rule and breaks it");
     const res = handleCheckDesignCommand(["--base", "main"], dir);
@@ -97,14 +97,14 @@ test("check-design reads the rules from the base, so a branch cannot delete the 
 
 test("check-design exits 2 when it cannot check, so CI fails closed", () => {
   const { dir, write, commit } = repo();
-  const outside = mkdtempSync(join(tmpdir(), "ctrlplane-check-design-nogit-"));
+  const outside = mkdtempSync(join(tmpdir(), "proctord-check-design-nogit-"));
   try {
     assert.equal(handleCheckDesignCommand(["--base", "no-such-ref"], dir).exitCode, 2);
     assert.equal(handleCheckDesignCommand(["--base"], dir).exitCode, 2);
     assert.equal(handleCheckDesignCommand(["--base", "main"], outside).exitCode, 2, "not a git repository");
 
     execFileSync("git", ["checkout", "-q", "main"], { cwd: dir, stdio: "ignore" });
-    write(".ctrlplane/policies.json", JSON.stringify({ designRules: [{ id: "x", kind: "protect-path" }] }));
+    write(".proctord/policies.json", JSON.stringify({ designRules: [{ id: "x", kind: "protect-path" }] }));
     commit("malformed rule on main");
     const res = handleCheckDesignCommand(["--base", "main"], dir);
     assert.equal(res.exitCode, 2, res.output);
@@ -123,7 +123,7 @@ test("check-design passes when the base has no design rules, and warns on a deci
     commit("drops D-7");
     assert.match(handleCheckDesignCommand(["--base", "main"], dir).output, /has no entry for D-7/);
 
-    const bare = mkdtempSync(join(tmpdir(), "ctrlplane-check-design-bare-"));
+    const bare = mkdtempSync(join(tmpdir(), "proctord-check-design-bare-"));
     try {
       execFileSync("git", ["init", "-q", "-b", "main"], { cwd: bare, stdio: "ignore" });
       execFileSync(
@@ -136,7 +136,7 @@ test("check-design passes when the base has no design rules, and warns on a deci
       );
       const res = handleCheckDesignCommand(["--base", "main"], bare);
       assert.equal(res.exitCode, 0, res.output);
-      assert.match(res.output, /No design rules in main:\.ctrlplane\/policies\.json/);
+      assert.match(res.output, /No design rules in main:\.proctord\/policies\.json/);
     } finally {
       rmSync(bare, { recursive: true, force: true });
     }

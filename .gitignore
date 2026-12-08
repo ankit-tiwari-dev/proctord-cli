@@ -6,11 +6,11 @@ build/
 Thumbs.db
 
 # Control Plane runtime files
-.ctrlplane/*.db
-.ctrlplane/*.db-wal
-.ctrlplane/*.db-shm
-.ctrlplane/daemon.lock
-.ctrlplane/blobs/
+.proctord/*.db
+.proctord/*.db-wal
+.proctord/*.db-shm
+.proctord/daemon.lock
+.proctord/blobs/
 tmp-*
 tmp/
 coverage/

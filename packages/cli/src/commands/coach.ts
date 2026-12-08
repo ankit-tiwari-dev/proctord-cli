@@ -5,7 +5,7 @@ export function handleCoachCommand(promptArgs: string[]): CommandResult {
   const prompt = promptArgs.join(" ").trim();
   if (!prompt) {
     return {
-      output: 'Usage: ctrlplane coach "<prompt text>"\nExample: ctrlplane coach "Please update auth.ts and run tests"',
+      output: 'Usage: proctord coach "<prompt text>"\nExample: proctord coach "Please update auth.ts and run tests"',
       exitCode: 1,
     };
   }
@@ -13,7 +13,7 @@ export function handleCoachCommand(promptArgs: string[]): CommandResult {
   const feedback = evaluatePromptQuality(prompt);
 
   const lines = [
-    `=== AgentDock Prompt Coach ===`,
+    `=== Proctord Prompt Coach ===`,
     `Score:  ${feedback.score} / 100 (${feedback.rating})`,
     `Prompt: "${feedback.prompt}"`,
     "",

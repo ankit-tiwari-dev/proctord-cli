@@ -12,7 +12,7 @@ import type { SetupIO } from "../src/lib/terminal-io.ts";
 const KEY = "sk-ant-" + "api03-" + "Wz4".repeat(20);
 
 function home(): string {
-  return mkdtempSync(join(tmpdir(), "ctrlplane-wizard-"));
+  return mkdtempSync(join(tmpdir(), "proctord-wizard-"));
 }
 
 /** Answers the wizard's questions in order and records what it was asked. */

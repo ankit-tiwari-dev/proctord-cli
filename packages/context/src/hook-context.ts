@@ -5,7 +5,7 @@ import { buildProjectEngine, readPause, type ProjectEngine } from "../../policy-
 import { StorageEngine } from "../../storage/src/index.ts";
 import { buildContextPack, type SupervisionState } from "./pack.ts";
 import { ContextRecorder } from "./recorder.ts";
-import { CONTEXT_EVENTS, DEFAULT_SESSION_ID, auditDbPath, ctrlplaneDir } from "../../core/src/index.ts";
+import { CONTEXT_EVENTS, DEFAULT_SESSION_ID, auditDbPath, proctordDir } from "../../core/src/index.ts";
 
 export function supervisionState(project: ProjectEngine, projectRoot: string): SupervisionState {
   let enforcing = 0;
@@ -41,7 +41,7 @@ export async function contextForHook(payload: AgentHookPayload, projectRoot: str
 
 /** Records context in-process when no daemon is running. */
 export function recordWithoutDaemon(payload: AgentHookPayload, projectRoot: string): void {
-  if (!CONTEXT_EVENTS.has(payload.hookEventName) || !existsSync(ctrlplaneDir(projectRoot))) return;
+  if (!CONTEXT_EVENTS.has(payload.hookEventName) || !existsSync(proctordDir(projectRoot))) return;
   const storage = new StorageEngine(auditDbPath(projectRoot));
   try {
     new ContextRecorder(storage, projectRoot).record(payload, payload.sessionId ?? DEFAULT_SESSION_ID);

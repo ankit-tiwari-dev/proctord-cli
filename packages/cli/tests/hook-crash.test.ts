@@ -12,13 +12,13 @@ import { StorageEngine } from "../../storage/src/index.ts";
 const PLANTED = "ghp_" + "Z9y8X7w6V5u4T3s2R1q0P9o8N7m6L5k4J3i2";
 
 function project(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-crash-"));
-  mkdirSync(join(dir, ".ctrlplane", "state"), { recursive: true });
+  const dir = mkdtempSync(join(tmpdir(), "proctord-crash-"));
+  mkdirSync(join(dir, ".proctord", "state"), { recursive: true });
   return dir;
 }
 
 function pause(dir: string, state: unknown): void {
-  writeFileSync(join(dir, ".ctrlplane", "state", "pause.json"), JSON.stringify(state));
+  writeFileSync(join(dir, ".proctord", "state", "pause.json"), JSON.stringify(state));
 }
 
 function stdin(dir: string, event = "PreToolUse"): string {
@@ -36,20 +36,20 @@ const crash = async () => {
 };
 
 async function local<T>(fn: () => Promise<T>): Promise<T> {
-  const prev = { ci: process.env.CI, mode: process.env.CTRLPLANE_MODE };
+  const prev = { ci: process.env.CI, mode: process.env.PROCTORD_MODE };
   delete process.env.CI;
-  delete process.env.CTRLPLANE_MODE;
+  delete process.env.PROCTORD_MODE;
   try {
     return await fn();
   } finally {
     if (prev.ci !== undefined) process.env.CI = prev.ci;
-    if (prev.mode !== undefined) process.env.CTRLPLANE_MODE = prev.mode;
+    if (prev.mode !== undefined) process.env.PROCTORD_MODE = prev.mode;
   }
 }
 
 /** Every byte the audit log holds on disk, WAL included, so a secret cannot hide in a file the check skipped. */
 function auditBytes(dir: string): string {
-  const folder = join(dir, ".ctrlplane");
+  const folder = join(dir, ".proctord");
   return readdirSync(folder)
     .filter((f) => f.startsWith("audit.db"))
     .map((f) => readFileSync(join(folder, f)).toString("latin1"))
@@ -57,7 +57,7 @@ function auditBytes(dir: string): string {
 }
 
 function events(dir: string) {
-  const storage = new StorageEngine(join(dir, ".ctrlplane", "audit.db"));
+  const storage = new StorageEngine(join(dir, ".proctord", "audit.db"));
   try {
     return storage.listEventsForSession("crash-session");
   } finally {
@@ -84,7 +84,7 @@ test("regression: while paused, a crash lets the call through and records it as 
     pause(dir, { firstPausedAt: Date.now() - 1000, until: Date.now() + 60_000 });
     const out = await local(() => runHook("PreToolUse", stdin(dir), { cwd: dir, dispatch: crash }));
     assert.equal(out.exitCode, 0);
-    assert.match(out.stderr ?? "", /^\[ctrlplane warning\]/);
+    assert.match(out.stderr ?? "", /^\[proctord warning\]/);
     const rows = events(dir);
     assert.equal(rows.length, 1);
     assert.equal(rows[0].policyVerdict, "ALLOW");
@@ -105,7 +105,7 @@ test("regression: a malformed or expired pause counts as not paused, so a crash 
   ]) {
     const dir = project();
     try {
-      if (typeof state === "string") writeFileSync(join(dir, ".ctrlplane", "state", "pause.json"), state);
+      if (typeof state === "string") writeFileSync(join(dir, ".proctord", "state", "pause.json"), state);
       else pause(dir, state);
       const out = await local(() => runHook("PreToolUse", stdin(dir), { cwd: dir, dispatch: crash }));
       assert.equal(out.exitCode, 2, JSON.stringify(state));
@@ -119,9 +119,9 @@ test("regression: reading the pause before anything else does not delete or chan
   const dir = project();
   try {
     const expired = JSON.stringify({ firstPausedAt: 1, until: 2 });
-    writeFileSync(join(dir, ".ctrlplane", "state", "pause.json"), expired);
+    writeFileSync(join(dir, ".proctord", "state", "pause.json"), expired);
     assert.equal(activePause(dir), null);
-    assert.equal(readFileSync(join(dir, ".ctrlplane", "state", "pause.json"), "utf8"), expired);
+    assert.equal(readFileSync(join(dir, ".proctord", "state", "pause.json"), "utf8"), expired);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -133,7 +133,7 @@ test("a crash in an event that runs nothing lets it through with a warning", asy
     for (const event of ["UserPromptSubmit", "SessionStart", "Stop", "PostToolUse"]) {
       const out = await local(() => runHook(event, stdin(dir, event), { cwd: dir, dispatch: crash }));
       assert.equal(out.exitCode, 0, event);
-      assert.match(out.stderr ?? "", /^\[ctrlplane warning\]/, event);
+      assert.match(out.stderr ?? "", /^\[proctord warning\]/, event);
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });

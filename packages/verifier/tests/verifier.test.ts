@@ -41,7 +41,7 @@ new file mode 100644
   assert.equal(report.findings[0].verdict, "SEMANTIC_VERIFIED");
   assert.ok(report.findings[0].evidence);
   assert.equal(report.findings[0].evidence?.filePath, "src/auth.ts");
-  assert.ok(formattedText.includes("CTRLPLANE VERIFICATION REPORT"));
+  assert.ok(formattedText.includes("PROCTORD VERIFICATION REPORT"));
   assert.ok(formattedText.includes("[PASS] AC-1"));
 });
 

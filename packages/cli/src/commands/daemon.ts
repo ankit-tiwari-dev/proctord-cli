@@ -1,4 +1,4 @@
-// The `ctrlplane start`, `stop`, `status` and `daemon-run` commands.
+// The `proctord start`, `stop`, `status` and `daemon-run` commands.
 import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, unlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { SupervisorDaemon } from "../../../daemon/src/index.ts";
 import { getRunningDaemonLock, isProcessAlive, type DaemonLock } from "../../../daemon/src/lock.ts";
 import { sendDaemonControl } from "../../../agent-adapters/src/hook-client.ts";
-import { ctrlplaneDir, daemonLockPath } from "../../../core/src/index.ts";
+import { proctordDir, daemonLockPath } from "../../../core/src/index.ts";
 import { failed, ok, type CommandResult } from "../lib/result.ts";
 
 const BIN_PATH = fileURLToPath(new URL("../bin.ts", import.meta.url));
@@ -55,7 +55,7 @@ export async function handleStartDaemon(projectPath = process.cwd(), timeoutMs =
     return ok(`Supervisor daemon is already running (PID: ${running.lock.pid}, IPC: ${running.lock.ipcTarget}).`);
   }
 
-  const stateDir = ctrlplaneDir(root);
+  const stateDir = proctordDir(root);
   if (!existsSync(stateDir)) mkdirSync(stateDir, { recursive: true });
   const logFd = openSync(join(stateDir, "daemon.log"), "a");
 
@@ -72,12 +72,12 @@ export async function handleStartDaemon(projectPath = process.cwd(), timeoutMs =
   while (Date.now() < deadline) {
     const lock = getRunningDaemonLock(root);
     if (lock && lock.pid === child.pid) {
-      return ok(`Supervisor daemon started (PID: ${lock.pid}, IPC: ${lock.ipcTarget}). Log: .ctrlplane/daemon.log`);
+      return ok(`Supervisor daemon started (PID: ${lock.pid}, IPC: ${lock.ipcTarget}). Log: .proctord/daemon.log`);
     }
     if (child.exitCode !== null) break;
     await sleep(100);
   }
-  return failed(`Supervisor daemon failed to start within ${timeoutMs}ms. See .ctrlplane/daemon.log`);
+  return failed(`Supervisor daemon failed to start within ${timeoutMs}ms. See .proctord/daemon.log`);
 }
 
 /** Foreground entry used by the detached child. Runs until a shutdown frame or signal arrives. */
@@ -88,12 +88,12 @@ export async function handleRunDaemon(projectPath = process.cwd()): Promise<numb
   try {
     projectEngine = await buildProjectEngine(root);
   } catch (err) {
-    console.error(`[ctrlplane daemon] policy config invalid, running built-in rules only: ${String(err)}`);
+    console.error(`[proctord daemon] policy config invalid, running built-in rules only: ${String(err)}`);
   }
   const daemon = new SupervisorDaemon({ projectPath: root, projectEngine });
   const endpoint = await daemon.start();
   console.log(
-    `[ctrlplane daemon] pid=${process.pid} ipc=${endpoint.path ?? `${endpoint.host}:${endpoint.port}`} started=${new Date().toISOString()}`,
+    `[proctord daemon] pid=${process.pid} ipc=${endpoint.path ?? `${endpoint.host}:${endpoint.port}`} started=${new Date().toISOString()}`,
   );
 
   await new Promise<void>((done) => {
@@ -104,7 +104,7 @@ export async function handleRunDaemon(projectPath = process.cwd()): Promise<numb
   });
 
   await daemon.stop();
-  console.log(`[ctrlplane daemon] pid=${process.pid} stopped=${new Date().toISOString()}`);
+  console.log(`[proctord daemon] pid=${process.pid} stopped=${new Date().toISOString()}`);
   return 0;
 }
 

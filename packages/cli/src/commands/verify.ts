@@ -19,10 +19,10 @@ export function handleVerifyCommand(options?: {
   const projectPath = options?.projectPath ?? process.cwd();
   const specManager = new SpecManager(projectPath);
 
-  // Check first: SpecManager.load() would create .ctrlplane/spec.md in a folder that has none.
+  // Check first: SpecManager.load() would create .proctord/spec.md in a folder that has none.
   if (!existsSync(specManager.getSpecPath())) {
     return {
-      output: `No spec found, run ctrlplane init (expected ${specManager.getSpecPath()}).`,
+      output: `No spec found, run proctord init (expected ${specManager.getSpecPath()}).`,
       exitCode: 1,
     };
   }
@@ -60,7 +60,7 @@ export function handleVerifyCommand(options?: {
   ];
   if (spec.status !== "approved") {
     header.push(
-      `WARNING: the spec is NOT APPROVED (status: ${spec.status}). Run \`ctrlplane spec approve\` before relying on this report.`,
+      `WARNING: the spec is NOT APPROVED (status: ${spec.status}). Run \`proctord spec approve\` before relying on this report.`,
     );
   }
 

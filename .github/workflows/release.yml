@@ -45,7 +45,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           mkdir dist
-          git archive --format=tar.gz --prefix="agentdock-cli-${TAG}/" -o "dist/agentdock-cli-${TAG}.tar.gz" HEAD
+          git archive --format=tar.gz --prefix="proctord-cli-${TAG}/" -o "dist/proctord-cli-${TAG}.tar.gz" HEAD
           (cd dist && sha256sum ./*.tar.gz > SHA256SUMS)
           cat dist/SHA256SUMS
       - name: Attest the archive's build provenance

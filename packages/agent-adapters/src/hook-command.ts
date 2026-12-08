@@ -6,28 +6,28 @@ const CLI_BIN = fileURLToPath(new URL("../../cli/src/bin.ts", import.meta.url)).
 
 /**
  * The command agents run for each hook. It points at this checkout's CLI with an absolute path
- * (forward slashes work in cmd, PowerShell and bash). CTRLPLANE_HOOK_COMMAND overrides it only
- * when CTRLPLANE_ALLOW_HOOK_COMMAND_OVERRIDE=1 is set as well: otherwise anything that can set one
- * environment variable for `ctrlplane init` could install a hook that does nothing.
+ * (forward slashes work in cmd, PowerShell and bash). PROCTORD_HOOK_COMMAND overrides it only
+ * when PROCTORD_ALLOW_HOOK_COMMAND_OVERRIDE=1 is set as well: otherwise anything that can set one
+ * environment variable for `proctord init` could install a hook that does nothing.
  */
 export function defaultHookCommand(): string {
-  const override = process.env.CTRLPLANE_HOOK_COMMAND?.trim();
-  if (override && process.env.CTRLPLANE_ALLOW_HOOK_COMMAND_OVERRIDE === "1") return override;
+  const override = process.env.PROCTORD_HOOK_COMMAND?.trim();
+  if (override && process.env.PROCTORD_ALLOW_HOOK_COMMAND_OVERRIDE === "1") return override;
   return `node "${CLI_BIN}" hook`;
 }
 
 /**
  * The exact shapes `init` writes, now and in earlier versions: `node "<...>/cli/src/bin.ts" hook <Event>`,
- * `[npx [-y]] ctrlplane hook <Event>` or `npx -y @ctrlplane/cli hook <Event>`, optionally `--agent <name>`.
- * Anything else (a user's `~/bin/ctrlplane hook-audit.sh`) belongs to someone else and is left alone.
+ * `[npx [-y]] proctord hook <Event>` or `npx -y @proctord/cli hook <Event>`, optionally `--agent <name>`.
+ * Anything else (a user's `~/bin/proctord hook-audit.sh`) belongs to someone else and is left alone.
  * After `node\s+` the path starts with a quote or a non-space: same matches as `node\s+"?[^"]*`, but a long
  * run of spaces can only be split one way, so the check stays linear on it.
  */
 const OUR_HOOK_COMMAND =
-  /^\s*(?:node\s+(?:"[^"]*|[^\s"][^"]*)?[\\/]cli[\\/]src[\\/]bin\.ts"?|(?:npx\s+(?:-y\s+|--yes\s+)?)?(?:@ctrlplane\/cli(?:@[\w.-]+)?|ctrlplane))\s+hook(?:\s+[A-Za-z]+)?(?:\s+--agent\s+[\w-]+)?\s*$/;
+  /^\s*(?:node\s+(?:"[^"]*|[^\s"][^"]*)?[\\/]cli[\\/]src[\\/]bin\.ts"?|(?:npx\s+(?:-y\s+|--yes\s+)?)?(?:@proctord\/cli(?:@[\w.-]+)?|proctord))\s+hook(?:\s+[A-Za-z]+)?(?:\s+--agent\s+[\w-]+)?\s*$/;
 
 /** Recognises hook entries we wrote, including those from earlier versions. */
-export function isCtrlplaneCommand(command: unknown): boolean {
+export function isProctordCommand(command: unknown): boolean {
   return typeof command === "string" && OUR_HOOK_COMMAND.test(command);
 }
 
@@ -65,7 +65,7 @@ export function writeJsonIfChanged(
 
   let backupPath: string | undefined;
   if (originalRaw !== undefined) {
-    backupPath = `${path}.ctrlplane-backup`;
+    backupPath = `${path}.proctord-backup`;
     if (!existsSync(backupPath)) copyFileSync(path, backupPath);
   }
   mkdirSync(dirname(path), { recursive: true });
@@ -118,9 +118,9 @@ export function mergeHookGroups(
       .map((group) => {
         if (!group || typeof group !== "object") return group;
         const g = group as Record<string, unknown>;
-        if (isCtrlplaneCommand(g.command)) return null;
+        if (isProctordCommand(g.command)) return null;
         if (Array.isArray(g.hooks)) {
-          const kept = (g.hooks as Record<string, unknown>[]).filter((h) => !isCtrlplaneCommand(h?.command));
+          const kept = (g.hooks as Record<string, unknown>[]).filter((h) => !isProctordCommand(h?.command));
           if (kept.length === 0) return null;
           return { ...g, hooks: kept };
         }
@@ -154,9 +154,9 @@ export function stripHookGroups(hooks: Record<string, unknown>): number {
     const kept = value
       .map((group) => {
         const g = group as Record<string, unknown>;
-        if (isCtrlplaneCommand(g?.command)) return null;
+        if (isProctordCommand(g?.command)) return null;
         if (Array.isArray(g?.hooks)) {
-          const h = (g.hooks as Record<string, unknown>[]).filter((x) => !isCtrlplaneCommand(x?.command));
+          const h = (g.hooks as Record<string, unknown>[]).filter((x) => !isProctordCommand(x?.command));
           return h.length ? { ...g, hooks: h } : null;
         }
         return g;

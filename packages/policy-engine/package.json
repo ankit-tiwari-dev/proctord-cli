@@ -1,5 +1,5 @@
 {
-  "name": "@ctrlplane/policy-engine",
+  "name": "@proctord/policy-engine",
   "version": "0.1.0",
   "description": "High-speed declarative policy evaluator, security guardrails, and loop breaker",
   "type": "module",
@@ -9,8 +9,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@ctrlplane/core": "0.1.0",
-    "@ctrlplane/git-analyzer": "0.1.0"
+    "@proctord/core": "0.1.0",
+    "@proctord/git-analyzer": "0.1.0"
   },
   "scripts": {
     "test": "node --test tests/**/*.test.ts"

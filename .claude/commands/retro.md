@@ -1,5 +1,5 @@
 ---
-description: Look back at the task just finished in agentdock-cli - what went wrong or was redone - and save the lessons to auto-memory. Proposes a CLAUDE.md rule when a lesson has come up three times.
+description: Look back at the task just finished in proctord-cli - what went wrong or was redone - and save the lessons to auto-memory. Proposes a CLAUDE.md rule when a lesson has come up three times.
 ---
 
 Run a short retrospective on the work in this session.

@@ -8,8 +8,8 @@ import { handleAuditCommand } from "../src/commands/audit.ts";
 import { handleSpecCommand } from "../src/commands/spec.ts";
 
 function project(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-exit-"));
-  mkdirSync(join(dir, ".ctrlplane"));
+  const dir = mkdtempSync(join(tmpdir(), "proctord-exit-"));
+  mkdirSync(join(dir, ".proctord"));
   return dir;
 }
 

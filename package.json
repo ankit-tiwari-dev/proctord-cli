@@ -1,15 +1,15 @@
 {
-  "name": "agentdock",
+  "name": "proctord",
   "version": "0.3.0",
   "private": true,
-  "description": "AgentDock - AI Development Control Plane Engine and CLI Package",
+  "description": "Proctord - AI Development Control Plane Engine and CLI Package",
   "type": "module",
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
     "test": "node --test --test-timeout=60000 packages/*/tests/*.test.ts scripts/tests/*.test.ts",
-    "ctrlplane": "node packages/cli/src/bin.ts",
+    "proctord": "node packages/cli/src/bin.ts",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",

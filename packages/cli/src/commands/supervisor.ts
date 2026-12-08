@@ -28,15 +28,15 @@ import { DEFAULT_MODELS, detectClaudeCli, runSetupWizard } from "../lib/setup-wi
 
 const USAGE = [
   "Usage:",
-  "  ctrlplane supervisor setup             interactive: finds Claude Code, or connects an API key",
-  "  ctrlplane supervisor setup --harness claude --model <model>",
-  "  ctrlplane supervisor setup --provider anthropic|openai|gemini|openai-compatible --model <model>",
+  "  proctord supervisor setup             interactive: finds Claude Code, or connects an API key",
+  "  proctord supervisor setup --harness claude --model <model>",
+  "  proctord supervisor setup --provider anthropic|openai|gemini|openai-compatible --model <model>",
   "                             [--api-key-stdin | --api-key-env <NAME>] [--base-url <url>]",
   "     common: [--<checkpoint>-model <model>] [--refine first-prompt|task-prefix|off] [--delegable <rule-id,...>]",
   "             [--clear-credentials]",
-  "  ctrlplane supervisor setup --off        rules only, no Supervisor",
-  "  ctrlplane supervisor status [--check]   --check makes one small Supervisor call",
-  "  ctrlplane supervisor off [--clear-credentials]",
+  "  proctord supervisor setup --off        rules only, no Supervisor",
+  "  proctord supervisor status [--check]   --check makes one small Supervisor call",
+  "  proctord supervisor off [--clear-credentials]",
   `  checkpoints: ${CHECKPOINTS.join(", ")}`,
 ].join("\n");
 
@@ -80,7 +80,7 @@ function save(profile: SupervisorProfile, options: SupervisorCommandOptions, not
       describe(profile, options),
       ...notes,
       `Saved to ${path}.`,
-      "Test it with `ctrlplane supervisor status --check`.",
+      "Test it with `proctord supervisor status --check`.",
     ].join("\n"),
     exitCode: 0,
   };
@@ -218,7 +218,7 @@ async function check(profile: SupervisorProfile, options: SupervisorCommandOptio
   return { output: `Check failed (${result.status}): ${result.detail}`, exitCode: 1 };
 }
 
-/** `ctrlplane supervisor`: chooses who supervises. Only `status` is safe for an agent (CLI_COMMAND_SAFETY). */
+/** `proctord supervisor`: chooses who supervises. Only `status` is safe for an agent (CLI_COMMAND_SAFETY). */
 export async function handleSupervisorCommand(
   sub: string | undefined,
   args: string[],

@@ -18,9 +18,9 @@ export interface BuildCommitMessageParams {
   metadata: AgentCommitMetadata;
 }
 
-export const AGENT_COMMIT_HEADER = "# AgentDock Metadata";
+export const AGENT_COMMIT_HEADER = "# Proctord Metadata";
 
-const SUBJECT_PREFIX = "[AgentDock]";
+const SUBJECT_PREFIX = "[Proctord]";
 const MAX_SUBJECT_LENGTH = 72;
 const PATH_MASK = "[PATH]";
 

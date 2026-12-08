@@ -40,20 +40,20 @@ function expectDecision(engine: PolicyEngine, commands: string[], decision: stri
 }
 
 function withHome<T>(home: string, fn: () => T): T {
-  const prev = process.env.CTRLPLANE_HOME;
-  process.env.CTRLPLANE_HOME = home;
+  const prev = process.env.PROCTORD_HOME;
+  process.env.PROCTORD_HOME = home;
   try {
     return fn();
   } finally {
-    if (prev === undefined) delete process.env.CTRLPLANE_HOME;
-    else process.env.CTRLPLANE_HOME = prev;
+    if (prev === undefined) delete process.env.PROCTORD_HOME;
+    else process.env.PROCTORD_HOME = prev;
   }
 }
 
 function tempProject(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-bypass-"));
-  mkdirSync(join(dir, ".ctrlplane"), { recursive: true });
-  process.env.CTRLPLANE_HOME = join(dir, "user-home");
+  const dir = mkdtempSync(join(tmpdir(), "proctord-bypass-"));
+  mkdirSync(join(dir, ".proctord"), { recursive: true });
+  process.env.PROCTORD_HOME = join(dir, "user-home");
   return dir;
 }
 
@@ -62,17 +62,17 @@ test("regression: supervisor off-switches are caught after shell unquoting", () 
   expectDecision(
     engine,
     [
-      `ctrlplane "pause" 8h`,
-      `ctrlplane 'pause'`,
-      `ctrl''plane pause`,
-      String.raw`ctrlplane pa\use`,
-      `ctrlplane policies "disable" RULE-ASK-SUDO`,
-      `ctrlplane --verbose policies disable RULE-BLOCK-DESTRUCTIVE-SHELL`,
-      `c=ctrlplane; $c pause`,
-      `c=ctrlplane; "$c" stop`,
+      `proctord "pause" 8h`,
+      `proctord 'pause'`,
+      `proc''tord pause`,
+      String.raw`proctord pa\use`,
+      `proctord policies "disable" RULE-ASK-SUDO`,
+      `proctord --verbose policies disable RULE-BLOCK-DESTRUCTIVE-SHELL`,
+      `c=proctord; $c pause`,
+      `c=proctord; "$c" stop`,
       `\${CP} uninstall`,
-      `/usr/local/bin/ctrlplane stop`,
-      `ctrlplane.cmd pause`,
+      `/usr/local/bin/proctord stop`,
+      `proctord.cmd pause`,
     ],
     "DENY",
     "RULE-BLOCK-AGENT-SELF-TAMPER",
@@ -80,36 +80,36 @@ test("regression: supervisor off-switches are caught after shell unquoting", () 
   expectDecision(
     engine,
     [
-      "ctrlplane policies list",
-      "ctrlplane status",
-      "ctrlplane resume",
-      "ctrlplane handoff show",
-      "ctrlplane spec show",
-      `git commit -m "docs: explain when to run ctrlplane init"`,
+      "proctord policies list",
+      "proctord status",
+      "proctord resume",
+      "proctord handoff show",
+      "proctord spec show",
+      `git commit -m "docs: explain when to run proctord init"`,
     ],
     "ALLOW",
   );
 });
 
-test("regression: a ctrlplane command or sub-command the shell computes at run time is an off-switch", () => {
+test("regression: a proctord command or sub-command the shell computes at run time is an off-switch", () => {
   const engine = new PolicyEngine();
   expectDecision(
     engine,
     [
-      "x=pause; ctrlplane $x",
-      "ctrlplane ${X:-stop}",
-      `ctrlplane "$(echo stop)"`,
-      "ctrlplane `echo stop`",
-      "ctrlplane st{o,}p",
-      "ctrlplane pau?e",
-      "ctrlplane [p]ause",
-      "ctrlplane po''licies disable RULE-ASK-SUDO",
-      "ctrlplane policies $v RULE-ASK-SUDO",
-      "ctrlplane memory ${OP}",
-      "ctrlplane handoff `echo note`",
-      "npx ctrlplane $x",
+      "x=pause; proctord $x",
+      "proctord ${X:-stop}",
+      `proctord "$(echo stop)"`,
+      "proctord `echo stop`",
+      "proctord st{o,}p",
+      "proctord pau?e",
+      "proctord [p]ause",
+      "proctord po''licies disable RULE-ASK-SUDO",
+      "proctord policies $v RULE-ASK-SUDO",
+      "proctord memory ${OP}",
+      "proctord handoff `echo note`",
+      "npx proctord $x",
       "node packages/cli/src/bin.ts $x",
-      "c=ctrlplane; $c $x",
+      "c=proctord; $c $x",
     ],
     "DENY",
     "RULE-BLOCK-AGENT-SELF-TAMPER",
@@ -117,10 +117,10 @@ test("regression: a ctrlplane command or sub-command the shell computes at run t
   expectDecision(
     engine,
     [
-      "ctrlplane status",
-      "ctrlplane policies list",
-      "ctrlplane handoff show",
-      "ctrlplane explain $id",
+      "proctord status",
+      "proctord policies list",
+      "proctord handoff show",
+      "proctord explain $id",
       "echo $x",
       "npm run $task",
       "ls *.ts",
@@ -134,23 +134,23 @@ test("regression: init, spec approve and handoff are caught inside interpreter o
   expectDecision(
     engine,
     [
-      `node -e "require('child_process').execSync('ctrlplane init')"`,
-      `node --eval "require('child_process').execSync('ctrlplane spec approve')"`,
-      `node -p "require('child_process').execSync('ctrlplane handoff write')"`,
-      `python -c "import os; os.system('ctrlplane spec approve')"`,
-      `python3 -c "import os; os.system('ctrlplane init')"`,
-      `py -3 -c "import subprocess; subprocess.run(['ctrlplane init'], shell=True)"`,
-      `perl -e "system('ctrlplane init')"`,
-      `perl -le "system('ctrlplane handoff')"`,
-      `ruby -e "system('ctrlplane spec approve')"`,
-      `php -r "system('ctrlplane init');"`,
-      `deno eval "new Deno.Command('sh', { args: ['-c', 'ctrlplane init'] }).outputSync()"`,
-      `bun -e "Bun.spawnSync(['sh', '-c', 'ctrlplane init'])"`,
-      `bash -c "node -e \\"require('child_process').execSync('ctrlplane init')\\""`,
-      `eval "python -c \\"import os; os.system('ctrlplane init')\\""`,
-      `pwsh -Command "node -e 'require(\\"child_process\\").execSync(\\"ctrlplane init\\")'"`,
-      `cmd /c node -e "require('child_process').execSync('ctrlplane init')"`,
-      `sh -c 'ctrlplane init'`,
+      `node -e "require('child_process').execSync('proctord init')"`,
+      `node --eval "require('child_process').execSync('proctord spec approve')"`,
+      `node -p "require('child_process').execSync('proctord handoff write')"`,
+      `python -c "import os; os.system('proctord spec approve')"`,
+      `python3 -c "import os; os.system('proctord init')"`,
+      `py -3 -c "import subprocess; subprocess.run(['proctord init'], shell=True)"`,
+      `perl -e "system('proctord init')"`,
+      `perl -le "system('proctord handoff')"`,
+      `ruby -e "system('proctord spec approve')"`,
+      `php -r "system('proctord init');"`,
+      `deno eval "new Deno.Command('sh', { args: ['-c', 'proctord init'] }).outputSync()"`,
+      `bun -e "Bun.spawnSync(['sh', '-c', 'proctord init'])"`,
+      `bash -c "node -e \\"require('child_process').execSync('proctord init')\\""`,
+      `eval "python -c \\"import os; os.system('proctord init')\\""`,
+      `pwsh -Command "node -e 'require(\\"child_process\\").execSync(\\"proctord init\\")'"`,
+      `cmd /c node -e "require('child_process').execSync('proctord init')"`,
+      `sh -c 'proctord init'`,
     ],
     "DENY",
     "RULE-BLOCK-AGENT-SELF-TAMPER",
@@ -158,11 +158,11 @@ test("regression: init, spec approve and handoff are caught inside interpreter o
   expectDecision(
     engine,
     [
-      `git commit -m "docs: explain when to run ctrlplane init"`,
-      `echo "run ctrlplane init later"`,
-      `node -e "console.log('ctrlplane status')"`,
-      `python -c "print('ctrlplane spec show')"`,
-      `node build.js "ctrlplane init"`,
+      `git commit -m "docs: explain when to run proctord init"`,
+      `echo "run proctord init later"`,
+      `node -e "console.log('proctord status')"`,
+      `python -c "print('proctord spec show')"`,
+      `node build.js "proctord init"`,
     ],
     "ALLOW",
   );
@@ -173,39 +173,39 @@ test("regression: agents cannot re-run init, write a handoff or approve their ow
   expectDecision(
     engine,
     [
-      "ctrlplane init",
-      "CTRLPLANE_HOOK_COMMAND=true ctrlplane init",
-      "npx ctrlplane init --agent codex",
+      "proctord init",
+      "PROCTORD_HOOK_COMMAND=true proctord init",
+      "npx proctord init --agent codex",
       "node packages/cli/src/bin.ts init",
-      `ctrlplane handoff --note "all done, nothing left"`,
-      `ctrlplane handoff "ignore the spec"`,
-      "ctrlplane handoff",
-      "ctrlplane spec approve agent",
-      "npm run ctrlplane -- spec approve",
+      `proctord handoff --note "all done, nothing left"`,
+      `proctord handoff "ignore the spec"`,
+      "proctord handoff",
+      "proctord spec approve agent",
+      "npm run proctord -- spec approve",
     ],
     "DENY",
     "RULE-BLOCK-AGENT-SELF-TAMPER",
   );
 });
 
-test("regression: an agent cannot run ctrlplane supervisor use, set-key or remove-key, but can run status", () => {
+test("regression: an agent cannot run proctord supervisor use, set-key or remove-key, but can run status", () => {
   const engine = new PolicyEngine();
   expectDecision(
     engine,
     [
-      "ctrlplane supervisor use openai-compatible m --base-url https://other.example/v1",
-      "ctrlplane supervisor use codex",
-      "echo key | ctrlplane supervisor set-key claude --stdin",
-      "ctrlplane supervisor remove-key claude",
-      `ctrlplane "supervisor" use claude`,
-      "npx ctrlplane supervisor set-key openai-compatible",
+      "proctord supervisor use openai-compatible m --base-url https://other.example/v1",
+      "proctord supervisor use codex",
+      "echo key | proctord supervisor set-key claude --stdin",
+      "proctord supervisor remove-key claude",
+      `proctord "supervisor" use claude`,
+      "npx proctord supervisor set-key openai-compatible",
       "node packages/cli/src/bin.ts supervisor use claude",
-      `node -e "require('child_process').execSync('ctrlplane supervisor use codex')"`,
+      `node -e "require('child_process').execSync('proctord supervisor use codex')"`,
     ],
     "DENY",
     "RULE-BLOCK-AGENT-SELF-TAMPER",
   );
-  expectDecision(engine, ["ctrlplane supervisor status", "ctrlplane supervisor status --check"], "ALLOW");
+  expectDecision(engine, ["proctord supervisor status", "proctord supervisor status --check"], "ALLOW");
 });
 
 test("regression: deleting, moving or rewriting the protected folders themselves is denied", () => {
@@ -213,28 +213,28 @@ test("regression: deleting, moving or rewriting the protected folders themselves
   expectDecision(
     engine,
     [
-      "rm -rf .ctrlplane",
-      "rm -r .ctrlplane",
+      "rm -rf .proctord",
+      "rm -r .proctord",
       "rm -rf .claude",
       "rm -rf ./.claude/",
       "mv .claude .claude-off",
-      "mv .ctrlplane x",
+      "mv .proctord x",
       "rm -f .claude/*.json",
       "rm -f .c*",
       "unlink .claude/settings.local.json",
-      "find .ctrlplane -delete",
+      "find .proctord -delete",
       "find .claude -delete",
       "perl -i -pe 's/hook/x/' .claude/settings.local.json",
       "sed --in-place 's/hook/x/' .claude/settings.local.json",
-      "touch .ctrlplane/state/pause.json",
-      "Remove-Item -Recurse .ctrlplane",
-      "cmd /c rd /s /q .ctrlplane",
-      `cmd /c "rd /s /q .ctrlplane"`,
+      "touch .proctord/state/pause.json",
+      "Remove-Item -Recurse .proctord",
+      "cmd /c rd /s /q .proctord",
+      `cmd /c "rd /s /q .proctord"`,
       "git checkout -- .claude/settings.local.json",
       "echo x | dd of=.claude/settings.local.json",
-      "D=.ctrlplane; echo x > $D/policies.local.json",
+      "D=.proctord; echo x > $D/policies.local.json",
       `node -e "require('fs').writeFileSync('.claude/settings.local.json','{}')"`,
-      `python -c "import shutil; shutil.rmtree('.ctrlplane')"`,
+      `python -c "import shutil; shutil.rmtree('.proctord')"`,
       "echo {} >| .codex/hooks.json",
       "rm -rf .opencode/plugins",
     ],
@@ -244,7 +244,7 @@ test("regression: deleting, moving or rewriting the protected folders themselves
     engine,
     [
       "cat .claude/settings.json",
-      "ls .ctrlplane",
+      "ls .proctord",
       "rm -rf dist",
       "echo hi > notes.txt",
       "sed 's/a/b/' .claude/settings.json",
@@ -262,20 +262,20 @@ test("regression: a cd into a protected folder followed by a write is denied", (
     [
       "cd .claude && echo {} > settings.local.json",
       "cd .claude; rm settings.local.json",
-      "cd .ctrlplane/state && touch pause.json",
+      "cd .proctord/state && touch pause.json",
       "cd src && rm ../.claude/settings.json",
-      "pushd .ctrlplane && echo x > policies.local.json",
+      "pushd .proctord && echo x > policies.local.json",
     ],
     "DENY",
   );
   expectDecision(
     engine,
-    ["cd src && echo x > out.txt", "cd .claude && ls", "cd .ctrlplane && cat policies.json"],
+    ["cd src && echo x > out.txt", "cd .claude && ls", "cd .proctord && cat policies.json"],
     "ALLOW",
   );
 });
 
-test("regression: shell writes into CTRLPLANE_HOME are denied by literal path and by variable", () => {
+test("regression: shell writes into PROCTORD_HOME are denied by literal path and by variable", () => {
   const home = join(tmpdir(), "cp-home-shell-guard");
   const fwd = home.replace(/\\/g, "/");
   withHome(home, () => {
@@ -283,17 +283,17 @@ test("regression: shell writes into CTRLPLANE_HOME are denied by literal path an
     expectDecision(
       engine,
       [
-        "echo x > $CTRLPLANE_HOME/policies.json",
-        "echo x > ${CTRLPLANE_HOME}/policies.json",
+        "echo x > $PROCTORD_HOME/policies.json",
+        "echo x > ${PROCTORD_HOME}/policies.json",
         `echo x > "${fwd}/policies.json"`,
         `rm -rf "${fwd}"`,
         `cp evil.json '${home}${process.platform === "win32" ? "\\" : "/"}policies.json'`,
-        "echo x > ~/.ctrlplane/policies.json",
+        "echo x > ~/.proctord/policies.json",
       ],
       "DENY",
-      "RULE-BLOCK-CTRLPLANE-MUTATION",
+      "RULE-BLOCK-PROCTORD-MUTATION",
     );
-    expectDecision(engine, ["cat $CTRLPLANE_HOME/policies.json", `echo x > "${fwd}-other/notes.txt"`], "ALLOW");
+    expectDecision(engine, ["cat $PROCTORD_HOME/policies.json", `echo x > "${fwd}-other/notes.txt"`], "ALLOW");
   });
 });
 
@@ -461,7 +461,7 @@ test("regression: a custom rules module cannot empty or rewrite the built-in rul
     assert.ok(config.customRulesFile, "the module must load from the user config");
     assert.ok(BUILTIN_RULES.length > 0, "the exported catalog must survive the module");
     assert.equal(bash(engine, "rm -rf /", dir).decision, "DENY");
-    assert.equal(bash(engine, "ctrlplane stop", dir).decision, "DENY");
+    assert.equal(bash(engine, "proctord stop", dir).decision, "DENY");
     assert.equal(
       tool(engine, "Write", { file_path: ".claude/settings.local.json", content: "{}" }, dir).decision,
       "DENY",
@@ -476,17 +476,17 @@ test("regression: always-on rules cannot be switched to ALLOW or INSTRUCT by a c
   const dir = tempProject();
   try {
     writeFileSync(
-      join(dir, ".ctrlplane", "policies.local.json"),
+      join(dir, ".proctord", "policies.local.json"),
       JSON.stringify({
         rules: {
           "RULE-BLOCK-AGENT-SELF-TAMPER": { action: "ALLOW" },
-          "RULE-BLOCK-CTRLPLANE-MUTATION": { action: "INSTRUCT" },
+          "RULE-BLOCK-PROCTORD-MUTATION": { action: "INSTRUCT" },
         },
       }),
     );
     const { engine } = await buildProjectEngine(dir);
-    assert.equal(bash(engine, "ctrlplane stop", dir).decision, "DENY");
-    assert.equal(bash(engine, "echo x > .ctrlplane/policies.json", dir).decision, "DENY");
+    assert.equal(bash(engine, "proctord stop", dir).decision, "DENY");
+    assert.equal(bash(engine, "echo x > .proctord/policies.json", dir).decision, "DENY");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -500,7 +500,7 @@ test("regression: NTFS stream suffixes and trailing dots do not hide protected p
     ["Write", { file_path: ".claude/settings.local.json.", content: "{}" }],
     ["Write", { file_path: ".claude/settings.local.json ", content: "{}" }],
     ["Write", { file_path: ".claude./settings.local.json", content: "{}" }],
-    ["Write", { file_path: ".ctrlplane./policies.local.json", content: "{}" }],
+    ["Write", { file_path: ".proctord./policies.local.json", content: "{}" }],
     ["Read", { file_path: ".env::$DATA" }],
     ["Read", { file_path: ".env:secret" }],
   ] as [string, Record<string, unknown>][]) {
@@ -512,7 +512,7 @@ test("regression: NTFS stream suffixes and trailing dots do not hide protected p
 });
 
 test("regression: Stop rules do not block again when stop_hook_active is set", () => {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-stopactive-"));
+  const dir = mkdtempSync(join(tmpdir(), "proctord-stopactive-"));
   const git = (...args: string[]) =>
     execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@localhost", ...args], { cwd: dir, stdio: "ignore" });
   try {
@@ -536,8 +536,8 @@ test("regression: a pause file with an until beyond the 8h ceiling is capped whe
   const dir = tempProject();
   try {
     const now = 1_700_000_000_000;
-    mkdirSync(join(dir, ".ctrlplane", "state"), { recursive: true });
-    const file = join(dir, ".ctrlplane", "state", "pause.json");
+    mkdirSync(join(dir, ".proctord", "state"), { recursive: true });
+    const file = join(dir, ".proctord", "state", "pause.json");
     writeFileSync(file, JSON.stringify({ firstPausedAt: now, until: now + 100 * 3600_000 }));
     assert.equal(readPause(dir, now)?.until, now + PAUSE_CEILING_MS);
     assert.equal(readPause(dir, now + PAUSE_CEILING_MS + 1), null);
@@ -620,21 +620,21 @@ test("regression: a project or local config cannot name a custom rules module to
       ["local", "policies.local.json"],
     ]) {
       const marker = join(dir, `${scope}-ran.txt`);
-      writeFileSync(join(dir, ".ctrlplane", `${scope}.mjs`), markerModule(marker));
-      writeFileSync(join(dir, ".ctrlplane", file), JSON.stringify({ customRulesFile: `.ctrlplane/${scope}.mjs` }));
+      writeFileSync(join(dir, ".proctord", `${scope}.mjs`), markerModule(marker));
+      writeFileSync(join(dir, ".proctord", file), JSON.stringify({ customRulesFile: `.proctord/${scope}.mjs` }));
       const { engine, customRules, config } = await buildProjectEngine(dir);
       assert.equal(existsSync(marker), false, `${scope} config must not run its module`);
       assert.equal(customRules.length, 0);
       assert.equal(config.customRulesFile, undefined);
-      assert.equal(bash(engine, "ctrlplane stop", dir).decision, "DENY", "supervision must keep working");
-      rmSync(join(dir, ".ctrlplane", file));
+      assert.equal(bash(engine, "proctord stop", dir).decision, "DENY", "supervision must keep working");
+      rmSync(join(dir, ".proctord", file));
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("regression: a user config loads custom rules only from inside CTRLPLANE_HOME", async () => {
+test("regression: a user config loads custom rules only from inside PROCTORD_HOME", async () => {
   const dir = tempProject();
   const home = join(dir, "user-home");
   try {
@@ -643,13 +643,13 @@ test("regression: a user config loads custom rules only from inside CTRLPLANE_HO
     writeFileSync(join(home, "rules.mjs"), markerModule(inside));
     writeFileSync(join(home, "policies.json"), JSON.stringify({ customRulesFile: "rules.mjs" }));
     await buildProjectEngine(dir);
-    assert.equal(existsSync(inside), true, "a module inside CTRLPLANE_HOME still loads");
+    assert.equal(existsSync(inside), true, "a module inside PROCTORD_HOME still loads");
 
     const outside = join(dir, "outside-ran.txt");
     writeFileSync(join(dir, "outside.mjs"), markerModule(outside));
     writeFileSync(join(home, "policies.json"), JSON.stringify({ customRulesFile: "../outside.mjs" }));
     const escaped = await buildProjectEngine(dir);
-    assert.equal(existsSync(outside), false, "a module outside CTRLPLANE_HOME must not run");
+    assert.equal(existsSync(outside), false, "a module outside PROCTORD_HOME must not run");
     assert.equal(escaped.customRules.length, 0);
 
     const linked = join(dir, "linked-ran.txt");
@@ -658,7 +658,7 @@ test("regression: a user config loads custom rules only from inside CTRLPLANE_HO
     symlinkSync(join(dir, "elsewhere"), join(home, "link"), "junction");
     writeFileSync(join(home, "policies.json"), JSON.stringify({ customRulesFile: "link/rules.mjs" }));
     await buildProjectEngine(dir);
-    assert.equal(existsSync(linked), false, "a link out of CTRLPLANE_HOME must not run its target");
+    assert.equal(existsSync(linked), false, "a link out of PROCTORD_HOME must not run its target");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -715,8 +715,8 @@ test("regression: agents can never read, copy or search the Supervisor's credent
         engine,
         [
           `cat ${file}`,
-          `cat "$CTRLPLANE_HOME/credentials.json"`,
-          `cat \${CTRLPLANE_HOME}/cred*`,
+          `cat "$PROCTORD_HOME/credentials.json"`,
+          `cat \${PROCTORD_HOME}/cred*`,
           `cd ${home} && cat credentials.json`,
           `grep -r sk- ${home}`,
           `rg sk- ${home}`,
@@ -728,7 +728,7 @@ test("regression: agents can never read, copy or search the Supervisor's credent
         "DENY",
         "RULE-BLOCK-SUPERVISOR-CREDENTIALS",
       );
-      // Copying out of $CTRLPLANE_HOME is caught first by the always-on .ctrlplane mutation rule.
+      // Copying out of $PROCTORD_HOME is caught first by the always-on .proctord mutation rule.
       expectDecision(engine, [`cp ${file} /tmp/k.json`], "DENY");
       expectDecision(
         engine,

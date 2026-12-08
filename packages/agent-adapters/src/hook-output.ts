@@ -6,7 +6,7 @@ export interface HookProcessOutput {
   stderr?: string;
 }
 
-const PREFIX = "[ctrlplane]";
+const PREFIX = "[proctord]";
 
 /**
  * Turns a verdict into what the agent's hook runner understands.

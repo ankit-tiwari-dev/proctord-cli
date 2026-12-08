@@ -276,7 +276,7 @@ test("Backtracer - an empty or junk transcript yields no turns", () => {
 });
 
 test("Backtracer - findLocalClaudeTranscripts finds nested .jsonl files and tolerates a missing folder", () => {
-  const root = mkdtempSync(join(tmpdir(), "agentdock-transcripts-"));
+  const root = mkdtempSync(join(tmpdir(), "proctord-transcripts-"));
   try {
     mkdirSync(join(root, "project-a", "sub"), { recursive: true });
     writeFileSync(join(root, "project-a", "one.jsonl"), "");

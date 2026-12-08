@@ -47,7 +47,7 @@ Implement JWT token authentication with rotation.
 });
 
 test("SpecManager creates template and records approvals", () => {
-  const tmpDir = mkdtempSync(join(tmpdir(), "ctrlplane-spec-"));
+  const tmpDir = mkdtempSync(join(tmpdir(), "proctord-spec-"));
   const manager = new SpecManager(tmpDir);
 
   // 1. Initialize
@@ -68,7 +68,7 @@ test("SpecManager creates template and records approvals", () => {
 });
 
 test("regression: an acceptance criterion edited after approval makes the spec a draft again", () => {
-  const tmpDir = mkdtempSync(join(tmpdir(), "ctrlplane-spec-"));
+  const tmpDir = mkdtempSync(join(tmpdir(), "proctord-spec-"));
   try {
     const manager = new SpecManager(tmpDir);
     manager.init("Login");
@@ -92,7 +92,7 @@ test("regression: an acceptance criterion edited after approval makes the spec a
 });
 
 test("regression: approving a spec without frontmatter writes it, and Approved, a BOM and CRLF are read", () => {
-  const tmpDir = mkdtempSync(join(tmpdir(), "ctrlplane-spec-"));
+  const tmpDir = mkdtempSync(join(tmpdir(), "proctord-spec-"));
   try {
     const manager = new SpecManager(tmpDir);
     manager.init();

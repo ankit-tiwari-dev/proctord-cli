@@ -131,10 +131,9 @@ export async function filterQuestions(options: QuestionsOptions): Promise<Questi
   if (!read) return { run: { request, result, verdict: "pass", reason: why } };
   return {
     answers: read.answers,
-    note: [
-      "[ctrlplane] The Supervisor answered the agent's questions from your written decisions:",
-      ...read.lines,
-    ].join("\n"),
+    note: ["[proctord] The Supervisor answered the agent's questions from your written decisions:", ...read.lines].join(
+      "\n",
+    ),
     run: { request, result, verdict: "answer", reason: why },
   };
 }

@@ -92,7 +92,7 @@ const REPLY_HELP = {
 
 function questionsMessage(questions: readonly string[]): string {
   return [
-    "AgentDock Supervisor: before the agent starts, these decisions are yours:",
+    "Proctord Supervisor: before the agent starts, these decisions are yours:",
     "",
     ...questions.map((q, i) => `${i + 1}. ${q}`),
     "",
@@ -101,13 +101,13 @@ function questionsMessage(questions: readonly string[]): string {
 }
 
 function draftMessage(spec: string): string {
-  return ["AgentDock Supervisor drafted this task spec:", "", spec, "", REPLY_HELP.draft].join("\n");
+  return ["Proctord Supervisor drafted this task spec:", "", spec, "", REPLY_HELP.draft].join("\n");
 }
 
 /** What the agent reads with the developer's `go`: the approved spec, as instructions the developer chose. */
 function approvedSpecContext(spec: string): string {
   return [
-    "[ctrlplane] The developer approved this task spec. Build exactly this: stay inside its scope, keep every decision it lists, and stop and ask the developer before changing any of them.",
+    "[proctord] The developer approved this task spec. Build exactly this: stay inside its scope, keep every decision it lists, and stop and ask the developer before changing any of them.",
     "",
     spec,
   ].join("\n");
@@ -115,14 +115,14 @@ function approvedSpecContext(spec: string): string {
 
 function skippedContext(original: string): string {
   return [
-    "[ctrlplane] The developer skipped the Supervisor's refinement. Their request, as they first sent it:",
+    "[proctord] The developer skipped the Supervisor's refinement. Their request, as they first sent it:",
     "",
     original,
   ].join("\n");
 }
 
 function failureNote(detail: string): string {
-  return `[ctrlplane] The Supervisor could not refine this prompt (${detail}), so it went to the agent as you wrote it.`;
+  return `[proctord] The Supervisor could not refine this prompt (${detail}), so it went to the agent as you wrote it.`;
 }
 
 function refinementSections(

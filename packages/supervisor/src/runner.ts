@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ctrlplaneHome } from "../../core/src/index.ts";
+import { proctordHome } from "../../core/src/index.ts";
 import type { StorageEngine } from "../../storage/src/index.ts";
 import { createNonce, SUPERVISOR_CALL_ENV } from "./nonce.ts";
 import type { Checkpoint } from "./profile.ts";
@@ -27,7 +27,7 @@ export type HarnessReading =
 export type SupervisorResult = HarnessReading & { durationMs: number };
 
 export interface RunnerOptions {
-  /** The harness CLI; CTRLPLANE_CLAUDE_BIN overrides it for tests. */
+  /** The harness CLI; PROCTORD_CLAUDE_BIN overrides it for tests. */
   bin?: string;
   /** Arguments before the Supervisor's own, so a test can run a fake harness as `node fake.js`. */
   binArgs?: string[];
@@ -99,8 +99,8 @@ export function runSupervisor(request: SupervisorRequest, options: RunnerOptions
     if (cwd) rmSync(cwd, { recursive: true, force: true });
   };
   try {
-    nonce = createNonce(request.budgetMs + 30_000, options.home ?? ctrlplaneHome(env));
-    cwd = mkdtempSync(join(tmpdir(), "ctrlplane-supervisor-"));
+    nonce = createNonce(request.budgetMs + 30_000, options.home ?? proctordHome(env));
+    cwd = mkdtempSync(join(tmpdir(), "proctord-supervisor-"));
   } catch (err) {
     cleanup();
     return Promise.resolve({
@@ -113,7 +113,7 @@ export function runSupervisor(request: SupervisorRequest, options: RunnerOptions
   const workDir = cwd;
   return new Promise((resolve) => {
     const child = execFile(
-      options.bin ?? env.CTRLPLANE_CLAUDE_BIN ?? "claude",
+      options.bin ?? env.PROCTORD_CLAUDE_BIN ?? "claude",
       [...(options.binArgs ?? []), ...supervisorArgs(request)],
       {
         cwd: workDir,

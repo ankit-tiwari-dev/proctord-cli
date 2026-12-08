@@ -26,13 +26,13 @@ function print(res: CommandResult): number {
 }
 
 const HELP = `
-AI Development Control Plane (@ctrlplane) v0.3.0
+AI Development Control Plane (@proctord) v0.3.0
 
 USAGE:
-  ctrlplane <command> [options]
+  proctord <command> [options]
 
 SUPERVISOR COMMANDS:
-  init [--agent <name>]    Initialize .ctrlplane config and inject hooks (claude|codex|opencode|all)
+  init [--agent <name>]    Initialize .proctord config and inject hooks (claude|codex|opencode|all)
   start                    Start supervisor daemon in background
   stop                     Stop running supervisor daemon
   status                   Display daemon health and active session status
@@ -47,7 +47,7 @@ POLICY COMMANDS:
   policies set <id> <param> <json>    Change a rule parameter      [--local|--user]
   policies test --command "<cmd>" [--expect deny|ask|instruct|allow]
                                       Dry-run a tool call; exits 1 if --expect fails
-  check-design [--base origin/main]   Check the branch against the design rules in .ctrlplane/policies.json
+  check-design [--base origin/main]   Check the branch against the design rules in .proctord/policies.json
                                       at the base; exits 1 on a broken rule, 2 if it cannot check
 
 SUPERVISOR (LAYER 2, D-25) — run these in your own terminal:
@@ -79,7 +79,7 @@ function flagValue(args: string[], name: string): string | undefined {
 }
 
 /**
- * Every `ctrlplane` command. Each returns a CommandResult, so a handler that fails has to say so in its exit code;
+ * Every `proctord` command. Each returns a CommandResult, so a handler that fails has to say so in its exit code;
  * a string or a bare number does not type-check here. CLI_COMMAND_SAFETY must classify every key (command-safety.test.ts).
  */
 export const COMMANDS: Readonly<Record<string, (args: string[]) => CommandResult | Promise<CommandResult>>> = {

@@ -10,7 +10,7 @@ import {
   readOpenCodeConfig,
 } from "../../../agent-adapters/src/index.ts";
 import { DEFAULT_PROJECT_CONFIG } from "../../../policy-engine/src/config.ts";
-import { auditDbPath, ctrlplaneDir } from "../../../core/src/index.ts";
+import { auditDbPath, proctordDir } from "../../../core/src/index.ts";
 
 /**
  * Creates `path` with `content` unless something is already there. One exclusive create rather than a check
@@ -43,7 +43,7 @@ export function handleInit(options?: { projectPath?: string; agent?: string }): 
   message: string;
 } {
   const projectPath = options?.projectPath ?? process.cwd();
-  const stateDir = ctrlplaneDir(projectPath);
+  const stateDir = proctordDir(projectPath);
   checkAgentConfigs(projectPath, options?.agent?.toLowerCase() ?? "all");
 
   if (!existsSync(stateDir)) {
@@ -77,7 +77,7 @@ export function handleInit(options?: { projectPath?: string; agent?: string }): 
 
   // 3. Inject hooks based on selected agent
   const targetAgent = options?.agent?.toLowerCase() ?? "all";
-  const messages: string[] = ["Initialized .ctrlplane configuration and spec.md."];
+  const messages: string[] = ["Initialized .proctord configuration and spec.md."];
 
   if (targetAgent === "claude" || targetAgent === "all") {
     const claudeRes = injectClaudeHooks(projectPath);
@@ -94,7 +94,7 @@ export function handleInit(options?: { projectPath?: string; agent?: string }): 
   if (targetAgent === "opencode" || targetAgent === "all") {
     const openRes = injectOpenCodePlugin(projectPath);
     messages.push(
-      `OpenCode: Plugin at .opencode/plugins/ctrlplane.mjs (${openRes.pluginAdded ? "added" : "already present"}).`,
+      `OpenCode: Plugin at .opencode/plugins/proctord.mjs (${openRes.pluginAdded ? "added" : "already present"}).`,
     );
   }
 

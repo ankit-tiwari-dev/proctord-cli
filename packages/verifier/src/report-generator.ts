@@ -13,7 +13,7 @@ export function formatVerificationReportText(report: VerificationReport): string
 
   const lines: string[] = [
     divider,
-    "                      CTRLPLANE VERIFICATION REPORT",
+    "                      PROCTORD VERIFICATION REPORT",
     divider,
     `Session:  ${report.sessionId}`,
     `Commit:   ${report.gitCommitSha}`,

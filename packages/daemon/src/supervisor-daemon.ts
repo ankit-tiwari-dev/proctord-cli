@@ -87,7 +87,7 @@ export class SupervisorDaemon {
   private lockFilePath: string;
   private dbPath: string;
   private shutdownRequested: (() => void) | null = null;
-  /** Lives only in the lock under `.ctrlplane/`, so a shutdown frame must come from someone who read it. */
+  /** Lives only in the lock under `.proctord/`, so a shutdown frame must come from someone who read it. */
   private controlToken = randomBytes(32).toString("hex");
   private projectEngine: ProjectEngine | null;
   private reloading = false;
@@ -115,7 +115,7 @@ export class SupervisorDaemon {
       opener: config.usage?.opener,
       onDone: config.usage?.onDone,
       settleMs: config.usage?.settleMs,
-      warn: (line) => console.error(`[ctrlplane daemon] ${line}`),
+      warn: (line) => console.error(`[proctord daemon] ${line}`),
     });
 
     this.lockFilePath = daemonLockPath(this.projectRoot);
@@ -138,7 +138,7 @@ export class SupervisorDaemon {
         this.policyEngine = next.engine;
       })
       .catch((err) => {
-        console.error(`[ctrlplane daemon] config reload failed, keeping previous rules: ${String(err)}`);
+        console.error(`[proctord daemon] config reload failed, keeping previous rules: ${String(err)}`);
         current.stamp = configStamp(this.projectRoot);
       })
       .finally(() => {
@@ -179,13 +179,13 @@ export class SupervisorDaemon {
       this.storage.ensureEventsCreatedAtIndex();
     } catch (err) {
       // Search by time still works without it, only slower.
-      console.error(`[ctrlplane daemon] could not build the events time index: ${String(err)}`);
+      console.error(`[proctord daemon] could not build the events time index: ${String(err)}`);
     }
     const endpoint = await this.ipcServer.start();
 
-    const ctrlplaneDir = dirname(this.lockFilePath);
-    if (!existsSync(ctrlplaneDir)) {
-      mkdirSync(ctrlplaneDir, { recursive: true });
+    const proctordDir = dirname(this.lockFilePath);
+    if (!existsSync(proctordDir)) {
+      mkdirSync(proctordDir, { recursive: true });
     }
 
     const ipcTarget = endpoint.path || `${endpoint.host}:${endpoint.port}`;
@@ -341,7 +341,7 @@ export class SupervisorDaemon {
     try {
       this.recorder.record(payload, sessionId);
     } catch (err) {
-      console.error(`[ctrlplane daemon] context recording failed: ${String(err)}`);
+      console.error(`[proctord daemon] context recording failed: ${String(err)}`);
     }
 
     try {

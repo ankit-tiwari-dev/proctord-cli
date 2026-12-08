@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { ctrlplaneDir } from "../../core/src/index.ts";
+import { proctordDir } from "../../core/src/index.ts";
 import { redactSecrets } from "../../storage/src/index.ts";
 
 /** A refinement waiting for the developer's reply: questions to answer, or a draft spec to approve. */
@@ -52,7 +52,7 @@ export function isValidSessionId(id: unknown): id is string {
 }
 
 export function sessionStateDir(projectRoot: string): string {
-  return join(ctrlplaneDir(projectRoot), "supervisor", "sessions");
+  return join(proctordDir(projectRoot), "supervisor", "sessions");
 }
 
 function statePath(projectRoot: string, sessionId: string): string {

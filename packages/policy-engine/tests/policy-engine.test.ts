@@ -36,11 +36,11 @@ test("PolicyEngine blocks sensitive file reads and control plane mutation", () =
   assert.equal(res1.decision, "DENY");
   assert.ok(res1.reason.includes("Security Policy"));
 
-  // Modifying .ctrlplane/policies.yaml
+  // Modifying .proctord/policies.yaml
   const res2 = engine.evaluate({
     event: "PreToolUse",
     toolName: "Edit",
-    toolInput: { path: ".ctrlplane/policies.yaml" },
+    toolInput: { path: ".proctord/policies.yaml" },
   });
   assert.equal(res2.decision, "DENY");
   assert.ok(res2.reason.includes("Access Denied"));

@@ -34,7 +34,7 @@ const SCHEMA: JsonSchema = {
 };
 
 function home(): string {
-  return mkdtempSync(join(tmpdir(), "ctrlplane-api-backend-"));
+  return mkdtempSync(join(tmpdir(), "proctord-api-backend-"));
 }
 
 function request(budgetMs = 5_000) {

@@ -1,9 +1,9 @@
 ---
-name: agentdock-ci
-description: Use before pushing to agentdock-cli, before tagging a release, or when one of its GitHub checks fails. Maps every CI job to the local command that reproduces it, says how to read a failing job, and lists the repo rules CI enforces that are easy to miss.
+name: proctord-ci
+description: Use before pushing to proctord-cli, before tagging a release, or when one of its GitHub checks fails. Maps every CI job to the local command that reproduces it, says how to read a failing job, and lists the repo rules CI enforces that are easy to miss.
 ---
 
-# agentdock-cli CI
+# proctord-cli CI
 
 ## Before you push
 

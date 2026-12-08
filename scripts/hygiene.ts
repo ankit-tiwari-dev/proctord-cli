@@ -17,6 +17,8 @@ const FORBIDDEN_WORD_HASHES = new Set([
   "3f1cc822c04e5a60be7c8142ad8797274a824c9ef0bd8b8175c77c639463cdaa",
   "36acdaacc4dfbe52037330a07b73169f848750c94c51d927c2943ae7e69d50d0",
   "ee8b0b1a6855e94df36492e9d05962d9d0a3aa75d861b03355e4851e94bc5698",
+  "e027c2bdd14cb1328e5ab2c55bfeeac2cc7c600e27b648b1236bdd38333e0b75",
+  "5895aab71fdf141ac141b28eb9d7a066201d29a81098f73bda797599fea0ffbe",
 ]);
 const FORBIDDEN_PAIR_HASHES = new Set(["2cb9209d05b964e7291fb1ff5ddefd40f1ac9becffda4ba7d2cb29f158754dc9"]);
 
@@ -31,7 +33,7 @@ const PLANNING_REFERENCES: Array<[RegExp, string]> = [
 const ARTIFACT_PATTERNS: RegExp[] = [
   /\.(vsix|tsbuildinfo|db|db-wal|db-shm|log)$/,
   /(^|\/)(node_modules|dist|build)\//,
-  /(^|\/)\.ctrlplane\/(blobs\/|daemon\.lock$)/,
+  /(^|\/)\.proctord\/(blobs\/|daemon\.lock$)/,
   /(^|\/)\.env(\.(?!example$)[^/]+)?$/,
 ];
 

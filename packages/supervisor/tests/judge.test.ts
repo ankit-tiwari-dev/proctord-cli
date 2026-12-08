@@ -45,7 +45,7 @@ function fake(...outputs: (unknown | SupervisorResult)[]) {
 }
 
 function withProject<T>(fn: (root: string) => Promise<T>): Promise<T> {
-  const root = mkdtempSync(join(tmpdir(), "ctrlplane-judge-"));
+  const root = mkdtempSync(join(tmpdir(), "proctord-judge-"));
   return fn(root).finally(() => rmSync(root, { recursive: true, force: true }));
 }
 

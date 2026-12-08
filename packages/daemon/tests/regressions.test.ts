@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { SupervisorDaemon } from "../src/index.ts";
 
 // An empty project per test, so rules never read this repo's branch or config.
-const project = () => mkdtempSync(join(tmpdir(), "ctrlplane-daemon-reg-"));
+const project = () => mkdtempSync(join(tmpdir(), "proctord-daemon-reg-"));
 
 test("regression: events persist for a session the daemon has never seen (no pre-seeded session row)", () => {
   const dir = project();

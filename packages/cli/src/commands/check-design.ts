@@ -13,7 +13,7 @@ import {
 } from "../../../policy-engine/src/index.ts";
 import type { CommandResult } from "../lib/result.ts";
 
-const PROJECT_POLICY = ".ctrlplane/policies.json";
+const PROJECT_POLICY = ".proctord/policies.json";
 const DECISIONS = "docs/DECISIONS.md";
 
 /** Thrown when the check cannot run; the command then exits 2 so CI fails closed. */
@@ -119,13 +119,13 @@ export function checkDesign(root: string, base: string): { violations: DesignVio
 }
 
 /**
- * `ctrlplane check-design [--base <ref>]`: exit 0 when the branch keeps every design rule, 1 when it breaks
+ * `proctord check-design [--base <ref>]`: exit 0 when the branch keeps every design rule, 1 when it breaks
  * one, 2 when it cannot check (no git, an unknown base, a malformed rule), so a CI job fails closed.
  */
 export function handleCheckDesignCommand(args: string[], projectPath = process.cwd()): CommandResult {
   const i = args.indexOf("--base");
   const base = i === -1 ? "origin/main" : args[i + 1];
-  if (!base || base.startsWith("-")) return { output: "Usage: ctrlplane check-design [--base <ref>]", exitCode: 2 };
+  if (!base || base.startsWith("-")) return { output: "Usage: proctord check-design [--base <ref>]", exitCode: 2 };
   let result: ReturnType<typeof checkDesign>;
   try {
     result = checkDesign(resolve(projectPath), base);

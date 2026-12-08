@@ -13,9 +13,9 @@ import { removeDir, removeDirSync } from "./remove-dir.ts";
 
 const BIN = fileURLToPath(new URL("../src/bin.ts", import.meta.url));
 
-function project(withCtrlplane = true): string {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-offline-"));
-  if (withCtrlplane) mkdirSync(join(dir, ".ctrlplane"), { recursive: true });
+function project(withProctord = true): string {
+  const dir = mkdtempSync(join(tmpdir(), "proctord-offline-"));
+  if (withProctord) mkdirSync(join(dir, ".proctord"), { recursive: true });
   return dir;
 }
 
@@ -30,19 +30,19 @@ const bash = (dir: string, command: string, session = "s") =>
 
 /** The local, no-daemon path: CI would fail closed instead, so it is switched off for the call. */
 async function localHook(dir: string, stdin: string) {
-  const prev = { ci: process.env.CI, mode: process.env.CTRLPLANE_MODE };
+  const prev = { ci: process.env.CI, mode: process.env.PROCTORD_MODE };
   delete process.env.CI;
-  delete process.env.CTRLPLANE_MODE;
+  delete process.env.PROCTORD_MODE;
   try {
     return await runHook("PreToolUse", stdin, { cwd: dir, agent: "claude-code" });
   } finally {
     if (prev.ci !== undefined) process.env.CI = prev.ci;
-    if (prev.mode !== undefined) process.env.CTRLPLANE_MODE = prev.mode;
+    if (prev.mode !== undefined) process.env.PROCTORD_MODE = prev.mode;
   }
 }
 
 function readEvents(dir: string, session = "s") {
-  const storage = new StorageEngine(join(dir, ".ctrlplane", "audit.db"));
+  const storage = new StorageEngine(join(dir, ".proctord", "audit.db"));
   try {
     return { events: storage.listEventsForSession(session), session: storage.getSession(session) };
   } finally {
@@ -115,11 +115,11 @@ test("a secret in a tool call recorded without a daemon is redacted, as the daem
   }
 });
 
-test("a folder that was never set up with ctrlplane gets no audit database", async () => {
+test("a folder that was never set up with proctord gets no audit database", async () => {
   const dir = project(false);
   try {
     await localHook(dir, bash(dir, "ls"));
-    assert.equal(existsSync(join(dir, ".ctrlplane")), false);
+    assert.equal(existsSync(join(dir, ".proctord")), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -127,9 +127,9 @@ test("a folder that was never set up with ctrlplane gets no audit database", asy
 
 test("hook processes running at the same time get different sequence numbers", async () => {
   const dir = project();
-  const env: NodeJS.ProcessEnv = { ...process.env, CTRLPLANE_HOME: join(dir, "user-home") };
+  const env: NodeJS.ProcessEnv = { ...process.env, PROCTORD_HOME: join(dir, "user-home") };
   delete env.CI;
-  delete env.CTRLPLANE_MODE;
+  delete env.PROCTORD_MODE;
   const run = (n: number) =>
     new Promise<number | null>((resolve) => {
       const child = spawn(process.execPath, [BIN, "hook", "PreToolUse"], { cwd: dir, env, stdio: "pipe" });
@@ -150,16 +150,16 @@ test("hook processes running at the same time get different sequence numbers", a
 
 test("with the daemon running, a tool call is recorded once, by the daemon", async () => {
   const dir = project();
-  const prev = { home: process.env.CTRLPLANE_HOME };
-  process.env.CTRLPLANE_HOME = join(dir, "user-home");
+  const prev = { home: process.env.PROCTORD_HOME };
+  process.env.PROCTORD_HOME = join(dir, "user-home");
   try {
     await handleStartDaemon(dir);
     const out = await localHook(dir, bash(dir, "rm -rf ~"));
     assert.equal(out.exitCode, 2);
   } finally {
     await handleStopDaemon(dir);
-    if (prev.home === undefined) delete process.env.CTRLPLANE_HOME;
-    else process.env.CTRLPLANE_HOME = prev.home;
+    if (prev.home === undefined) delete process.env.PROCTORD_HOME;
+    else process.env.PROCTORD_HOME = prev.home;
   }
   try {
     assert.equal(readEvents(dir).events.length, 1);
