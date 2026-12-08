@@ -6,6 +6,8 @@ proctord sits between an AI coding agent and your machine, so a hole in it is a 
 
 Do not open a public issue. Use GitHub's private reporting instead: on this repository, open the **Security** tab and choose **Report a vulnerability**. Only the maintainer sees the report.
 
+If you cannot use GitHub, email **proctord.dev@gmail.com** instead.
+
 Include:
 
 - what an agent (or another program) can do that it should not;
