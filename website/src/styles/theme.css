@@ -1,0 +1,12 @@
+/* The dashboard's accent colour (#6d5ce7), so the docs and the dashboard look like one product. */
+:root {
+  --sl-color-accent-low: #262052;
+  --sl-color-accent: #8b7df0;
+  --sl-color-accent-high: #d9d4fb;
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: #e4e0fb;
+  --sl-color-accent: #6d5ce7;
+  --sl-color-accent-high: #2c2266;
+}

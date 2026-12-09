@@ -5,6 +5,8 @@
 [![CI](https://github.com/ankit-tiwari-dev/proctord-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/ankit-tiwari-dev/proctord-cli/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.18-blue)](https://nodejs.org)
 
+**Docs:** <https://ankit-tiwari-dev.github.io/proctord-cli/>
+
 Proctord hooks into Claude Code, OpenAI Codex and OpenCode. Before the agent runs a tool, the hook asks Proctord, and Proctord answers in one of four ways: allow, deny with a reason the agent can read, ask the human, or allow with an instruction. Everything runs on your machine, and nothing is sent anywhere.
 
 ## How it works

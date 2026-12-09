@@ -31,7 +31,7 @@ const VERSION = (
   JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8")) as { version: string }
 ).version;
 
-const HELP = `
+export const HELP = `
 Proctord v${VERSION}: rules and a supervisor for AI coding agents
 
 USAGE:

@@ -1,0 +1,40 @@
+---
+title: Proctord
+description: Rules and a supervisor for AI coding agents. Every tool call is checked before it runs.
+template: splash
+hero:
+  tagline: Rules and a supervisor for AI coding agents. Proctord checks every tool call before it runs, keeps a local audit trail, and gives each new session the context the last one left behind.
+  actions:
+    - text: Install
+      link: start/install/
+      icon: right-arrow
+    - text: View on GitHub
+      link: https://github.com/ankit-tiwari-dev/proctord-cli
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+```bash
+npm install -g proctord
+proctord init --agent claude   # claude | codex | opencode | all
+```
+
+<CardGrid>
+  <Card title="Stops the risky calls" icon="warning">
+    Recursive deletes, force pushes, hard resets and reads of `.env`, `*.pem` and `~/.ssh` are blocked before they run,
+    with a reason the agent can read. Sudo, protected pushes and infrastructure changes ask you first.
+  </Card>
+  <Card title="Can't be switched off by the agent" icon="seti:lock">
+    Edits to the agent's hook settings, and commands that stop, pause or uninstall Proctord, are always denied.
+  </Card>
+  <Card title="Keeps your decisions" icon="document">
+    Write the decisions an agent must not bend as design rules. A write that breaks one is stopped while the agent
+    works, and `proctord check-design` fails the branch in CI.
+  </Card>
+  <Card title="Runs on your machine" icon="laptop">
+    Hooks into Claude Code, OpenAI Codex and OpenCode. The audit trail is a SQLite file in your project, with secrets
+    redacted. Nothing is sent anywhere.
+  </Card>
+</CardGrid>

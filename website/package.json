@@ -1,0 +1,16 @@
+{
+  "name": "proctord-website",
+  "private": true,
+  "type": "module",
+  "description": "The Proctord docs site (Astro Starlight), published to GitHub Pages.",
+  "scripts": {
+    "reference": "node ../scripts/docs-reference.ts",
+    "dev": "npm run reference && astro dev",
+    "build": "npm run reference && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.2",
+    "astro": "7.4.14"
+  }
+}
