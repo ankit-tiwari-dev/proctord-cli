@@ -27,6 +27,7 @@ function check(condition: unknown, message: string): asserts condition {
 export function smoke(): string[] {
   const steps: string[] = [];
   const dir = mkdtempSync(join(tmpdir(), "proctord-install-"));
+  let stopDaemon: (() => unknown) | undefined;
   try {
     npm(["pack", "--pack-destination", dir, "--silent"], ROOT);
     const tarball = readdirSync(dir).find((name) => name.endsWith(".tgz"));
@@ -44,9 +45,11 @@ export function smoke(): string[] {
     check(existsSync(join(project, "node_modules", ".bin", shim)), "npm did not link the proctord command");
     steps.push("installed, and npm linked the proctord command");
 
-    const env = { ...process.env, PROCTORD_HOME: join(dir, "home") };
+    // CI mode on every machine: a hook then needs the daemon, so the check also starts it from the installed build.
+    const env = { ...process.env, PROCTORD_HOME: join(dir, "home"), PROCTORD_MODE: "ci" };
     const run = (args: string[], input?: string) =>
       spawnSync(process.execPath, [bin, ...args], { cwd: project, env, input, encoding: "utf8" });
+    stopDaemon = () => run(["stop"]);
 
     const { version } = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { version: string };
     const shown = run(["--version"]);
@@ -64,6 +67,13 @@ export function smoke(): string[] {
     check(target.endsWith("/dist/cli/src/bin.js"), `the hook does not run the installed build: ${command}`);
     steps.push("init installed hooks that run the installed build");
 
+    const started = run(["start"]);
+    check(
+      started.status === 0,
+      `the daemon did not start from the installed build: ${started.stderr || started.stdout}`,
+    );
+    steps.push("start launched the daemon from the installed build");
+
     const payload = (cmd: string) =>
       JSON.stringify({
         hook_event_name: "PreToolUse",
@@ -76,9 +86,13 @@ export function smoke(): string[] {
     check(blocked.status === 2, `a recursive delete of / was not blocked (exit ${blocked.status}): ${blocked.stderr}`);
     const allowed = run(["hook", "PreToolUse"], payload("git status"));
     check(allowed.status === 0, `git status was not allowed (exit ${allowed.status}): ${allowed.stderr}`);
-    steps.push("the hook blocks rm -rf / and allows git status");
+    steps.push("the hook, through the daemon, blocks rm -rf / and allows git status");
+    const stopped = run(["stop"]);
+    check(stopped.status === 0, `stop failed: ${stopped.stderr || stopped.stdout}`);
     return steps;
   } finally {
+    // A daemon left running would keep the folder open on Windows and outlive the check.
+    stopDaemon?.();
     rmSync(dir, { recursive: true, force: true });
   }
 }
