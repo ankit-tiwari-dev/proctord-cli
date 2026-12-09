@@ -1,6 +1,6 @@
 ---
 name: dead-weight
-description: Use before merging a branch of agentdock-cli, or after removing a command, rule or option. Finds code the branch left unused, exports with no importer, and docs that now contradict the code; proves each with a grep of its call sites; removes them after a yes; then runs `make ci`.
+description: Use before merging a branch of proctord-cli, or after removing a command, rule or option. Finds code the branch left unused, exports with no importer, and docs that now contradict the code; proves each with a grep of its call sites; removes them after a yes; then runs `make ci`.
 ---
 
 # Removing what a branch leaves behind

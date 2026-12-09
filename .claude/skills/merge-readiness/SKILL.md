@@ -1,6 +1,6 @@
 ---
 name: merge-readiness
-description: Use when asked whether an agentdock-cli pull request can merge ("ready to merge?", "check before I merge"). Report-only - CI green on the head commit, conflicts with main now and for every PR stacked on it, DECISIONS/PITFALLS/ISSUE number collisions across open PRs, and release-tag impact. Recommends the merge method; never merges.
+description: Use when asked whether an proctord-cli pull request can merge ("ready to merge?", "check before I merge"). Report-only - CI green on the head commit, conflicts with main now and for every PR stacked on it, DECISIONS/PITFALLS/ISSUE number collisions across open PRs, and release-tag impact. Recommends the merge method; never merges.
 ---
 
 # Can this PR merge?

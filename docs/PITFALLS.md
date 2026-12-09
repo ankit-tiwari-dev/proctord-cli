@@ -8,11 +8,11 @@ Node strips types, it does not compile. Parameter properties, `enum`, `namespace
 
 ## P-2 · A test that writes to `process.cwd()` writes into the repo
 
-Tests run from the repo root. A test that needs a project folder, a database file or a blob folder makes its own folder with `mkdtempSync(join(tmpdir(), "ctrlplane-<area>-"))`. The `:memory:` store already keeps its blobs outside the project. (`ISSUE.md` → I-2, I-3)
+Tests run from the repo root. A test that needs a project folder, a database file or a blob folder makes its own folder with `mkdtempSync(join(tmpdir(), "proctord-<area>-"))`. The `:memory:` store already keeps its blobs outside the project. (`ISSUE.md` → I-2, I-3)
 
 ## P-3 · Per-package tsconfig files make the editor disagree with CI
 
-Workspace packages are symlinked under `node_modules/@ctrlplane/*`. A package-level `tsconfig.json` with `extends` is read again through that symlink path, and the editor reports errors the root typecheck never sees. Keep one root config. (`ISSUE.md` → I-4)
+Workspace packages are symlinked under `node_modules/@proctord/*`. A package-level `tsconfig.json` with `extends` is read again through that symlink path, and the editor reports errors the root typecheck never sees. Keep one root config. (`ISSUE.md` → I-4)
 
 ## P-4 · Claude Code transcripts nest everything under `message`
 

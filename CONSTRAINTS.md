@@ -16,18 +16,18 @@ Checked by `npm run check:floor` (`scripts/floor-guard.ts`) on the diff against 
 
 ## Enforced with numbers
 
-| Dimension                 | Rule                                                                            | Checked by                                      | Runs at      | Blocking        |
-| ------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------- | ------------ | --------------- |
-| Types                     | Zero type errors                                                                | `npm run typecheck`                             | task end, CI | yes             |
-| Lint                      | Zero ESLint errors                                                              | `npm run lint`                                  | task end, CI | yes             |
-| Format                    | Prettier reports no file                                                        | `npm run format:check`                          | task end, CI | yes             |
-| Repo rules                | `scripts/hygiene.ts` reports nothing                                            | `npm run hygiene`                               | CI           | yes             |
-| Tests                     | Every test passes on Linux, Windows and macOS with Node 22 and 24               | `npm test`                                      | CI           | yes             |
-| Security: code            | No CodeQL alert                                                                 | CodeQL (`security.yml`)                         | CI           | yes             |
-| Security: dependencies    | No known vulnerability without a dated exception in `osv-scanner.toml`          | osv-scanner, dependency review (`security.yml`) | CI           | yes             |
-| Coverage of changed lines | >= 80% of added executable lines covered                                        | `npm run check:coverage`                        | task end, CI | from 2026-12-05 |
-| Architecture              | Imports follow `docs/ARCHITECTURE.md`; no import cycle; src never imports tests | `npm run check:arch` (dependency-cruiser)       | task end, CI | from 2026-12-05 |
-| Hook latency, no daemon   | p95 at most 1000 ms over 30 runs, and never over the 1500 ms hook timeout       | `npm run check:hook-latency`                    | CI           | from 2026-12-05 |
+| Dimension                 | Rule                                                                               | Checked by                                      | Runs at      | Blocking        |
+| ------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------- | ------------ | --------------- |
+| Types                     | Zero type errors                                                                   | `npm run typecheck`                             | task end, CI | yes             |
+| Lint                      | Zero ESLint errors                                                                 | `npm run lint`                                  | task end, CI | yes             |
+| Format                    | Prettier reports no file                                                           | `npm run format:check`                          | task end, CI | yes             |
+| Repo rules                | `scripts/hygiene.ts` reports nothing                                               | `npm run hygiene`                               | CI           | yes             |
+| Tests                     | Every test passes on Linux and Windows with Node 22 and 24, and macOS with Node 24 | `npm test`                                      | CI           | yes             |
+| Security: code            | No CodeQL alert                                                                    | CodeQL (`security.yml`)                         | CI           | yes             |
+| Security: dependencies    | No known vulnerability without a dated exception in `osv-scanner.toml`             | osv-scanner, dependency review (`security.yml`) | CI           | yes             |
+| Coverage of changed lines | >= 80% of added executable lines covered                                           | `npm run check:coverage`                        | task end, CI | from 2026-12-05 |
+| Architecture              | Imports follow `docs/ARCHITECTURE.md`; no import cycle; src never imports tests    | `npm run check:arch` (dependency-cruiser)       | task end, CI | from 2026-12-05 |
+| Hook latency, no daemon   | p95 at most 1000 ms over 30 runs, and never over the 1500 ms hook timeout          | `npm run check:hook-latency`                    | CI           | from 2026-12-05 |
 
 Why these numbers:
 
@@ -60,11 +60,13 @@ A new row here is itself a floor finding (`new-exception`), so it always reaches
 | W1  | Architecture: layer-daemon | `packages/daemon/src/supervisor-daemon.ts` → `packages/context/src/recorder.ts` | The daemon records context through `context`, which the architecture table does not list for `daemon`. Either record the dependency in `docs/ARCHITECTURE.md` with a decision, or move recording behind a seam the daemon is given. | @ankit-tiwari-dev | 2027-02-19 |
 | E1  | test-deleted               | `packages/cli/tests/keychain*.test.ts` `packages/cli/tests/supervisor-*.ts`     | The API-key provider stack and the OS keychain code are removed (D-21, issue #32); these tests covered only that code. The behaviour they guarded no longer exists.                                                                 | @ankit-tiwari-dev | 2027-02-28 |
 | E2  | assertion-removed          | `packages/context/tests/context.test.ts`                                        | Model-written session summaries are removed (D-22, issue #33): the assertions on `aiSummarize`, the summary runner and the AI replacement go with them.                                                                             | @ankit-tiwari-dev | 2027-02-28 |
+| E3  | rule-removed               | `CONSTRAINTS.md`                                                                | The CLI was renamed to proctord: the known-gaps bullet on spawned-process coverage only changed the command name it mentions. The gap and its wording are otherwise the same.                                                       | @ankit-tiwari-dev | 2027-01-31 |
+| E4  | rule-removed               | `CONSTRAINTS.md`                                                                | The Tests row drops macOS with Node 22 (D-32): GitHub queues macOS jobs for minutes, so CI asks for one macOS machine per run. Node 22 still runs on Linux and Windows.                                                             | @ankit-tiwari-dev | 2027-01-31 |
 
 ## Known gaps
 
 - The architecture table lets `daemon` import `agent-adapters` and `agent-adapters` import `daemon`. The check enforces the table, so this package cycle passes until the table changes.
-- Coverage does not see code that only runs in a spawned `ctrlplane` process (hook, daemon start-up). Those paths are covered by the tests that spawn it, not by this number.
+- Coverage does not see code that only runs in a spawned `proctord` process (hook, daemon start-up). Those paths are covered by the tests that spawn it, not by this number.
 - The Supervisor's isolation (no hook fires inside `claude -p`) depends on Claude Code's settings loading, which is not a documented contract. `npm run check:supervisor-isolation` proves it against the installed `claude`, but needs a login, so it runs by hand after a Claude Code update, not in CI.
 - A pull request's CI runs that pull request's own workflow and `floor-guard.ts`, so a change to either could set the sign-off without the label. The label is a signal for an honest change, not a guard against a hostile one (D-19); changes to `.github/workflows/` and `scripts/floor-guard.ts` need a careful read.
 - No external check runs against a live product here: the hook has no URL. CodeQL, osv-scanner and gitleaks are the outside opinions.

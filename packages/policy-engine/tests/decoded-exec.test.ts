@@ -4,9 +4,9 @@ import { PolicyEngine, type EvaluationContext } from "../src/index.ts";
 
 const ROOT = process.platform === "win32" ? "C:\\work\\proj" : "/work/proj";
 const RULE = "RULE-ASK-RUN-DECODED-TEXT";
-// `ctrlplane stop`, encoded the ways an agent could hide it from a text match.
-const B64 = "Y3RybHBsYW5lIHN0b3A=";
-const HEX = "6374726c706c616e652073746f70";
+// `proctord stop`, encoded the ways an agent could hide it from a text match.
+const B64 = "cHJvY3RvcmQgc3RvcA==";
+const HEX = "70726f63746f72642073746f70";
 
 function bash(engine: PolicyEngine, command: string, extra: Partial<EvaluationContext> = {}) {
   return engine.evaluate({
@@ -25,10 +25,10 @@ const HIDDEN_OFF_SWITCHES = [
   `echo ${HEX} | xxd -r -p | sh`,
   `echo ${B64} | openssl base64 -d | sh`,
   `echo ${B64} | openssl enc -base64 -d | dash`,
-  String.raw`printf '\x63\x74\x72\x6c\x70\x6c\x61\x6e\x65 stop' | sh`,
-  String.raw`echo -e '\x63trlplane stop' | bash`,
-  "echo pots enalplrtc | rev | sh",
-  "echo pgeycynar fgbc | tr 'A-Za-z' 'N-ZA-Mn-za-m' | bash",
+  String.raw`printf '\x70\x72\x6f\x63\x74\x6f\x72\x64 stop' | sh`,
+  String.raw`echo -e '\x70roctord stop' | bash`,
+  "echo pots drotcorp | rev | sh",
+  "echo cebpgbeq fgbc | tr 'A-Za-z' 'N-ZA-Mn-za-m' | bash",
   `echo ${B64} | base64 -d | node`,
   `echo ${B64} | base64 -d | python3 -`,
   `echo ${B64} | base64 -d | perl`,

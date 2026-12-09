@@ -63,8 +63,8 @@ const complete = {
 };
 
 function setup() {
-  const home = mkdtempSync(join(tmpdir(), "ctrlplane-home-"));
-  const root = mkdtempSync(join(tmpdir(), "ctrlplane-stop-"));
+  const home = mkdtempSync(join(tmpdir(), "proctord-home-"));
+  const root = mkdtempSync(join(tmpdir(), "proctord-stop-"));
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root, stdio: "ignore" });
   git("init", "-q");
   git("config", "user.email", "t@example.invalid");
@@ -72,7 +72,7 @@ function setup() {
   writeFileSync(join(root, "a.ts"), "export const a = 1;\n");
   git("add", "a.ts");
   git("commit", "-q", "-m", "base");
-  mkdirSync(join(root, ".ctrlplane"));
+  mkdirSync(join(root, ".proctord"));
   new StorageEngine(auditDbPath(root)).close();
   writeProfile(PROFILE, home);
   return {
@@ -200,7 +200,7 @@ test("nothing runs in CI, after a Layer-1 block, or for a subagent stop", async 
 });
 
 test("the hook turns a Stop block into a mandatory action and keeps Layer 1's note next to the Supervisor's", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-hook-stop-"));
+  const dir = mkdtempSync(join(tmpdir(), "proctord-hook-stop-"));
   try {
     const stdin = JSON.stringify({ session_id: "s", cwd: dir, hook_event_name: "Stop" });
     const blocked = await runHook("Stop", stdin, {

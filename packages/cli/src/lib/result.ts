@@ -1,4 +1,4 @@
-/** What every `ctrlplane` command returns: the text to print and the process exit code. cli.ts requires it. */
+/** What every `proctord` command returns: the text to print and the process exit code. cli.ts requires it. */
 export interface CommandResult {
   output: string;
   exitCode: number;

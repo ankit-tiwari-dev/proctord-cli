@@ -1,10 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ctrlplaneHome, supervisorRunDir } from "../../core/src/index.ts";
+import { proctordHome, supervisorRunDir } from "../../core/src/index.ts";
 
 /** Set on every Supervisor process; a hook that sees it with a live nonce file runs the strict nested mode. */
-export const SUPERVISOR_CALL_ENV = "CTRLPLANE_SUPERVISOR_CALL";
+export const SUPERVISOR_CALL_ENV = "PROCTORD_SUPERVISOR_CALL";
 
 const TOKEN = /^[0-9a-f]{32}$/;
 const PREFIX = "supervisor-";
@@ -17,10 +17,10 @@ export interface SupervisorNonce {
 }
 
 /**
- * A nonce lives only for one Supervisor call. Unlike the old CTRLPLANE_NESTED, the variable alone proves
+ * A nonce lives only for one Supervisor call. Unlike the old PROCTORD_NESTED, the variable alone proves
  * nothing: a hook trusts it only when the matching file exists in the user's home and has not expired.
  */
-export function createNonce(ttlMs: number, home: string = ctrlplaneHome(), now = Date.now()): SupervisorNonce {
+export function createNonce(ttlMs: number, home: string = proctordHome(), now = Date.now()): SupervisorNonce {
   const dir = runDir(home);
   mkdirSync(dir, { recursive: true });
   sweepExpired(dir, now);
@@ -30,7 +30,7 @@ export function createNonce(ttlMs: number, home: string = ctrlplaneHome(), now =
   return { token, release: () => rmSync(file, { force: true }) };
 }
 
-export function isLiveNonce(token: string | undefined, home: string = ctrlplaneHome(), now = Date.now()): boolean {
+export function isLiveNonce(token: string | undefined, home: string = proctordHome(), now = Date.now()): boolean {
   if (!token || !TOKEN.test(token)) return false;
   try {
     const expires = Number(readFileSync(join(runDir(home), PREFIX + token), "utf8"));
@@ -45,7 +45,7 @@ export function isNestedSupervisorCall(env: NodeJS.ProcessEnv = process.env, now
   const token = env[SUPERVISOR_CALL_ENV];
   if (!token) return false;
   try {
-    return isLiveNonce(token, ctrlplaneHome(env), now);
+    return isLiveNonce(token, proctordHome(env), now);
   } catch {
     return false;
   }

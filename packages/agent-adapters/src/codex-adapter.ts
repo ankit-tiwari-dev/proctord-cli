@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import {
   defaultHookCommand,
-  isCtrlplaneCommand,
+  isProctordCommand,
   mergeHookGroups,
   readJsonObject,
   stripHookGroups,
@@ -20,7 +20,7 @@ export const CODEX_HOOK_EVENTS: HookEventSpec[] = [
 /**
  * Installs hooks into `.codex/hooks.json` using the same `{ Event: [{ matcher, hooks: [...] }] }`
  * shape as Claude Code. Codex only runs a hook after the developer trusts it in the interactive
- * "Review hooks" prompt, so `ctrlplane doctor` reminds about that step.
+ * "Review hooks" prompt, so `proctord doctor` reminds about that step.
  */
 /**
  * Reads `.codex/hooks.json` with `hooks` in the grouped shape. Earlier versions wrote a flat array
@@ -35,7 +35,7 @@ export function readCodexHooksFile(path: string): { data: Record<string, unknown
     const grouped: Record<string, unknown[]> = {};
     for (const entry of config.hooks as unknown[]) {
       const e = (entry ?? {}) as Record<string, unknown>;
-      if (isCtrlplaneCommand(e.command)) continue;
+      if (isProctordCommand(e.command)) continue;
       if (typeof e.event !== "string" || typeof e.command !== "string") {
         throw new Error(
           `${path}: a hooks array entry cannot be converted (${JSON.stringify(entry)}); refusing to overwrite it.`,

@@ -24,7 +24,7 @@ export function handleAuditCommand(subcommand: string, args: string[], projectPa
     if (subcommand === "show") {
       const sessionId = args[0];
       if (!sessionId) {
-        return failed("Error: Provide a session ID (e.g., 'ctrlplane audit show <id>').");
+        return failed("Error: Provide a session ID (e.g., 'proctord audit show <id>').");
       }
 
       const events = storage.listEventsForSession(sessionId);

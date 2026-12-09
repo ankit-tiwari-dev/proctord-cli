@@ -40,7 +40,7 @@ constraints:
 
 # The repo is mounted read-only and cloned inside, so the check runs as the container's node user whoever owns the
 # checkout, and sees only committed files. Run it from a normal clone: a git worktree's .git points outside the mount.
-DEVCONTAINER_IMAGE ?= agentdock-cli-dev
+DEVCONTAINER_IMAGE ?= proctord-cli-dev
 devcontainer-check:
 	docker build -t $(DEVCONTAINER_IMAGE) .devcontainer
 	docker run --rm -v "$(CURDIR):/src:ro" $(DEVCONTAINER_IMAGE) bash -euo pipefail -c '\

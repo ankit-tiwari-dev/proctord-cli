@@ -26,7 +26,7 @@ function claudePayload(cwd: string, command: string, sessionId = "sess-e2e") {
 }
 
 test("regression (real processes): start keeps the daemon alive, hooks read Claude's snake_case payload, events persist, stop cleans up", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-e2e-"));
+  const dir = mkdtempSync(join(tmpdir(), "proctord-e2e-"));
   spawnSync("git", ["init", "-q"], { cwd: dir });
 
   try {
@@ -35,7 +35,7 @@ test("regression (real processes): start keeps the daemon alive, hooks read Clau
     const started = cli(dir, ["start"]);
     assert.equal(started.code, 0, started.stdout + started.stderr);
     assert.match(started.stdout, /started \(PID: \d+/);
-    const lock = JSON.parse(readFileSync(join(dir, ".ctrlplane", "daemon.lock"), "utf8"));
+    const lock = JSON.parse(readFileSync(join(dir, ".proctord", "daemon.lock"), "utf8"));
     assert.doesNotThrow(() => process.kill(lock.pid, 0), "daemon process must still be alive after `start` exits");
 
     const status = cli(dir, ["status"]);
@@ -55,7 +55,7 @@ test("regression (real processes): start keeps the daemon alive, hooks read Clau
 
     const stopped = cli(dir, ["stop"]);
     assert.match(stopped.stdout, /stopped/);
-    assert.equal(existsSync(join(dir, ".ctrlplane", "daemon.lock")), false);
+    assert.equal(existsSync(join(dir, ".proctord", "daemon.lock")), false);
     assert.match(cli(dir, ["status"]).stdout, /OFFLINE/);
 
     const offline = cli(dir, ["hook", "PreToolUse"], claudePayload(dir, "rm -rf /"));
@@ -67,13 +67,13 @@ test("regression (real processes): start keeps the daemon alive, hooks read Clau
 });
 
 test("regression: status reports a dead daemon as OFFLINE and removes the stale lock", () => {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-stale-"));
+  const dir = mkdtempSync(join(tmpdir(), "proctord-stale-"));
   try {
     cli(dir, ["init"]);
-    const stale = JSON.stringify({ pid: 2147483646, ipcTarget: "\\\\.\\pipe\\ctrlplane-gone" });
-    writeFileSync(join(dir, ".ctrlplane", "daemon.lock"), stale);
+    const stale = JSON.stringify({ pid: 2147483646, ipcTarget: "\\\\.\\pipe\\proctord-gone" });
+    writeFileSync(join(dir, ".proctord", "daemon.lock"), stale);
     assert.match(cli(dir, ["status"]).stdout, /OFFLINE/);
-    assert.equal(existsSync(join(dir, ".ctrlplane", "daemon.lock")), false);
+    assert.equal(existsSync(join(dir, ".proctord", "daemon.lock")), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

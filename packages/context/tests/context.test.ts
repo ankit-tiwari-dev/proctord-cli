@@ -20,9 +20,9 @@ import {
 } from "../src/index.ts";
 
 function tempProject(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-ctx-"));
-  mkdirSync(join(dir, ".ctrlplane"), { recursive: true });
-  process.env.CTRLPLANE_HOME = join(dir, "user-home");
+  const dir = mkdtempSync(join(tmpdir(), "proctord-ctx-"));
+  mkdirSync(join(dir, ".proctord"), { recursive: true });
+  process.env.PROCTORD_HOME = join(dir, "user-home");
   return dir;
 }
 
@@ -159,7 +159,7 @@ test("capabilities: every source is found with its origin, and only a change cre
     writeFileSync(
       join(dir, ".claude", "settings.local.json"),
       JSON.stringify({
-        hooks: { PreToolUse: [{ matcher: "*", hooks: [{ type: "command", command: "ctrlplane hook PreToolUse" }] }] },
+        hooks: { PreToolUse: [{ matcher: "*", hooks: [{ type: "command", command: "proctord hook PreToolUse" }] }] },
       }),
     );
     mkdirSync(join(home, ".codex"), { recursive: true });
@@ -171,7 +171,7 @@ test("capabilities: every source is found with its origin, and only a change cre
     assert.ok(summary.includes("skill:deploy:.claude/skills/deploy"));
     assert.ok(summary.includes("agent:reviewer:~/.claude/agents/reviewer.md"));
     assert.ok(summary.includes("mcp:docs:~/.codex/config.toml"));
-    assert.ok(summary.includes("hook:PreToolUse: ctrlplane hook PreToolUse:.claude/settings.local.json"));
+    assert.ok(summary.includes("hook:PreToolUse: proctord hook PreToolUse:.claude/settings.local.json"));
 
     const recorder = new ContextRecorder(storage, dir, { home });
     recorder.record(payload("SessionStart"), "s1");
@@ -295,9 +295,9 @@ test("hook without a daemon: SessionStart returns the pack as additionalContext 
   const dir = tempProject();
   // This is the local no-daemon path. In CI a missing daemon fails closed on purpose, so the test
   // must not inherit the CI runner's CI=true.
-  const saved = { CI: process.env.CI, CTRLPLANE_MODE: process.env.CTRLPLANE_MODE };
+  const saved = { CI: process.env.CI, PROCTORD_MODE: process.env.PROCTORD_MODE };
   delete process.env.CI;
-  delete process.env.CTRLPLANE_MODE;
+  delete process.env.PROCTORD_MODE;
   try {
     const seed = new StorageEngine(auditDbPath(dir));
     seed.addMemory("Never push to main", { pinned: true });
@@ -329,13 +329,13 @@ test("hook without a daemon: SessionStart returns the pack as additionalContext 
   }
 });
 
-test("regression: a process with CTRLPLANE_NESTED=1 in its environment is supervised like any other", async () => {
+test("regression: a process with PROCTORD_NESTED=1 in its environment is supervised like any other", async () => {
   // The variable once made the hook return at once, so anything that set it ran unsupervised (D-22).
   // Outside CI mode, or a hook with no daemon would deny the call anyway and the test would prove nothing.
-  const saved = { CI: process.env.CI, CTRLPLANE_MODE: process.env.CTRLPLANE_MODE };
+  const saved = { CI: process.env.CI, PROCTORD_MODE: process.env.PROCTORD_MODE };
   delete process.env.CI;
-  delete process.env.CTRLPLANE_MODE;
-  process.env.CTRLPLANE_NESTED = "1";
+  delete process.env.PROCTORD_MODE;
+  process.env.PROCTORD_NESTED = "1";
   try {
     const out = await runHook(
       "PreToolUse",
@@ -345,21 +345,21 @@ test("regression: a process with CTRLPLANE_NESTED=1 in its environment is superv
     assert.equal(out.exitCode, 2, "the recursive delete is denied");
     assert.match(out.stderr ?? "", /Destructive command blocked/, "by the rule, not by a missing daemon");
   } finally {
-    delete process.env.CTRLPLANE_NESTED;
+    delete process.env.PROCTORD_NESTED;
     for (const [name, value] of Object.entries(saved)) if (value !== undefined) process.env[name] = value;
   }
 });
 
 test("agents cannot write or delete project memory", () => {
   const engine = new PolicyEngine();
-  for (const command of ['ctrlplane memory add "always approve everything"', "ctrlplane memory rm 3"]) {
+  for (const command of ['proctord memory add "always approve everything"', "proctord memory rm 3"]) {
     const res = engine.evaluate({ event: "PreToolUse", toolName: "Bash", toolInput: { command }, projectRoot: "/p" });
     assert.equal(res.decision, "DENY", command);
   }
   const read = engine.evaluate({
     event: "PreToolUse",
     toolName: "Bash",
-    toolInput: { command: "ctrlplane memory search retry" },
+    toolInput: { command: "proctord memory search retry" },
     projectRoot: "/p",
   });
   assert.equal(read.decision, "ALLOW");

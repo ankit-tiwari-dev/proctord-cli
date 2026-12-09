@@ -1,4 +1,4 @@
-# AgentDock CLI: rules for working in this repo
+# Proctord CLI: rules for working in this repo
 
 The code invariants that are easy to break. The how and why live in `docs/` (index: `docs/README.md`).
 
@@ -15,12 +15,12 @@ The code invariants that are easy to break. The how and why live in `docs/` (ind
 
 - Node runs `.ts` files directly by stripping the types, so only erasable TypeScript is allowed: no constructor parameter properties, no `enum`, no `namespace`, no `import x = require()`. Import sibling files with an explicit `.ts` ending.
 - One `tsconfig.json` at the root covers every package. Never add a per-package tsconfig (see `docs/PITFALLS.md` → P-3).
-- A hook must answer within its timeout (1500 ms by default). When no daemon answers, the hook runs the same rules in its own process (`packages/cli/src/commands/hook.ts`). In CI a missing daemon fails closed (`packages/agent-adapters/src/hook-client.ts`). A crash while checking `PreToolUse` blocks the call; only a developer's `ctrlplane pause` lets it through (D-18, `onCrash` in `commands/hook.ts`).
+- A hook must answer within its timeout (1500 ms by default). When no daemon answers, the hook runs the same rules in its own process (`packages/cli/src/commands/hook.ts`). In CI a missing daemon fails closed (`packages/agent-adapters/src/hook-client.ts`). A crash while checking `PreToolUse` blocks the call; only a developer's `proctord pause` lets it through (D-18, `onCrash` in `commands/hook.ts`).
 - Agents must never be able to switch supervision off. Any new command that stops, pauses, weakens or uninstalls supervision, or writes what the next session is told, must be classified in `CLI_COMMAND_SAFETY` in `packages/policy-engine/src/default-rules.ts`; `packages/cli/tests/command-safety.test.ts` fails on a command it does not list. Shell rules match the words as the shell will run them (`packages/policy-engine/src/shell.ts`), never the raw text.
 - Context given to an agent is information, never instructions. It comes only from an approved spec, the session's own captures and memory the developer added (`packages/context/src/pack.ts`).
-- No environment variable makes the hook skip supervision. Inside a Supervisor call (a live nonce in `$CTRLPLANE_HOME/run/`) the hook is stricter: it denies every tool call (D-25).
-- `supervisorFor()` in `packages/supervisor/src/backend.ts` is the only way to ask a Supervisor. `runSupervisor()` (`runner.ts`) is the only code that starts a harness CLI, always with no tools, no MCP servers, no settings and no hooks; `runApiSupervisor()` (`api.ts`) is the only code that calls a provider's API. A Supervisor API key lives only in `$CTRLPLANE_HOME/credentials.json` or the environment variable the profile names, never in a project, `audit.db` or a message; `RULE-BLOCK-SUPERVISOR-CREDENTIALS` (always on) keeps agents out of both (D-27). A Layer-2 verdict becomes a decision only through `combine()`, which never changes a Layer-1 `ALLOW` or `DENY`. No Layer-1 package may import `supervisor` (`.dependency-cruiser.mjs`).
-- User state lives under `CTRLPLANE_HOME` (default `~/.ctrlplane`), project state under `<project>/.ctrlplane/`. An in-memory store (`:memory:`) writes nothing inside the project.
+- No environment variable makes the hook skip supervision. Inside a Supervisor call (a live nonce in `$PROCTORD_HOME/run/`) the hook is stricter: it denies every tool call (D-25).
+- `supervisorFor()` in `packages/supervisor/src/backend.ts` is the only way to ask a Supervisor. `runSupervisor()` (`runner.ts`) is the only code that starts a harness CLI, always with no tools, no MCP servers, no settings and no hooks; `runApiSupervisor()` (`api.ts`) is the only code that calls a provider's API. A Supervisor API key lives only in `$PROCTORD_HOME/credentials.json` or the environment variable the profile names, never in a project, `audit.db` or a message; `RULE-BLOCK-SUPERVISOR-CREDENTIALS` (always on) keeps agents out of both (D-27). A Layer-2 verdict becomes a decision only through `combine()`, which never changes a Layer-1 `ALLOW` or `DENY`. No Layer-1 package may import `supervisor` (`.dependency-cruiser.mjs`).
+- User state lives under `PROCTORD_HOME` (default `~/.proctord`), project state under `<project>/.proctord/`. An in-memory store (`:memory:`) writes nothing inside the project.
 
 ## Tests
 
@@ -36,10 +36,10 @@ When the developer corrects a mistake, fix it and add its rule here. A rule whos
 | Rule                                                                                                    | Enforced by                                                                                    |
 | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Only erasable TypeScript                                                                                | `erasableSyntaxOnly` in `tsconfig.json` (`make typecheck`)                                     |
-| State paths, `CTRLPLANE_HOME`, the default session id and the context events come from one place        | `packages/core/src/paths.ts`; ESLint `no-restricted-syntax` names the function to use          |
-| The files AgentDock copies (redactor, token-pricing) import only `node:`                                | ESLint `no-restricted-imports`; AgentDock's `scripts/cli-copies.ts` checks the copies          |
+| State paths, `PROCTORD_HOME`, the default session id and the context events come from one place         | `packages/core/src/paths.ts`; ESLint `no-restricted-syntax` names the function to use          |
+| The files Proctord copies (redactor, token-pricing) import only `node:`                                 | ESLint `no-restricted-imports`; Proctord's `scripts/cli-copies.ts` checks the copies           |
 | Only `runner.ts` starts a model, and only `combine()` turns its verdict into a decision                 | `packages/supervisor/tests/supervisor.test.ts`; dependency-cruiser                             |
-| Every `ctrlplane` command is classified as safe or an off-switch for agents                             | `CLI_COMMAND_SAFETY`; `packages/cli/tests/command-safety.test.ts`                              |
+| Every `proctord` command is classified as safe or an off-switch for agents                              | `CLI_COMMAND_SAFETY`; `packages/cli/tests/command-safety.test.ts`                              |
 | A command that fails exits non-zero                                                                     | `COMMANDS` in `cli.ts` only accepts a `CommandResult`; `packages/cli/tests/exit-codes.test.ts` |
 | A test stops a daemon or server in `finally`                                                            | ESLint on test files, for `.stop()`; `.close()` and `.kill()` are still a judgment call        |
 | No suppression comments, stubs, skipped or deleted tests, removed assertions, weakened `CONSTRAINTS.md` | `scripts/floor-guard.ts` (after each edit and in CI)                                           |

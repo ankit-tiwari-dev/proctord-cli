@@ -85,8 +85,8 @@ test("Commit Tracker - buildAgentCommitMessage creates valid structured trailers
     },
   });
 
-  assert.ok(msg.startsWith("[AgentDock] Implement user authentication endpoint"));
-  assert.ok(msg.includes("# AgentDock Metadata"));
+  assert.ok(msg.startsWith("[Proctord] Implement user authentication endpoint"));
+  assert.ok(msg.includes("# Proctord Metadata"));
   assert.ok(msg.includes("agent_id: sess_alpha_123"));
   assert.ok(msg.includes("model: claude-3-5-sonnet"));
   assert.ok(msg.includes("cost_usd: $0.0149"));
@@ -95,25 +95,25 @@ test("Commit Tracker - buildAgentCommitMessage creates valid structured trailers
 
 test("Commit Tracker - buildAgentCommitMessage layout, prefix, length cap and summary masking", () => {
   const msg = buildAgentCommitMessage({
-    subject: "  [AgentDock] Already prefixed  ",
+    subject: "  [Proctord] Already prefixed  ",
     summary: "Touched /home/alice/app/main.js",
     metadata: { agentId: "a1", toolsUsed: [] },
   });
-  assert.equal(msg, `[AgentDock] Already prefixed\n\nTouched [PATH]/main.js\n\n${AGENT_COMMIT_HEADER}\nagent_id: a1\n`);
+  assert.equal(msg, `[Proctord] Already prefixed\n\nTouched [PATH]/main.js\n\n${AGENT_COMMIT_HEADER}\nagent_id: a1\n`);
 
   const long = buildAgentCommitMessage({ subject: "x".repeat(200), metadata: { agentId: "a2" } });
   const subjectLine = long.split("\n")[0];
   assert.ok(subjectLine.length <= 72);
-  assert.ok(subjectLine.startsWith("[AgentDock] x"));
+  assert.ok(subjectLine.startsWith("[Proctord] x"));
   assert.equal(long, `${subjectLine}\n\n${AGENT_COMMIT_HEADER}\nagent_id: a2\n`);
 });
 
 test("Commit Tracker - parseAgentCommitTrailers roundtrips metadata faithfully", () => {
-  const rawMsg = `[AgentDock] Fix database connection leak
+  const rawMsg = `[Proctord] Fix database connection leak
 
 Resolved pooling issue in db.ts.
 
-# AgentDock Metadata
+# Proctord Metadata
 agent_id: sess_999
 turn: 5
 model: gemini-1.5-pro
@@ -164,12 +164,12 @@ test("Commit Tracker - parseAgentCommitTrailers returns null without the header 
 });
 
 test("Commit Tracker - commitAgentTurn stages, commits and returns the new SHA", () => {
-  const repo = mkdtempSync(join(tmpdir(), "agentdock-commit-"));
+  const repo = mkdtempSync(join(tmpdir(), "proctord-commit-"));
   const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
   try {
     git("init", "--quiet");
-    git("config", "user.name", "AgentDock Test");
-    git("config", "user.email", "agentdock-test@example.invalid");
+    git("config", "user.name", "Proctord Test");
+    git("config", "user.email", "proctord-test@example.invalid");
     git("config", "commit.gpgsign", "false");
     writeFileSync(join(repo, "a.txt"), "hello\n");
 
@@ -180,7 +180,7 @@ test("Commit Tracker - commitAgentTurn stages, commits and returns the new SHA",
     assert.equal(git("rev-parse", "HEAD"), sha);
     assert.equal(git("status", "--porcelain"), "");
     const body = git("log", "-1", "--format=%B");
-    assert.ok(body.startsWith("[AgentDock] Add a.txt"));
+    assert.ok(body.startsWith("[Proctord] Add a.txt"));
     assert.deepEqual(parseAgentCommitTrailers(body), metadata);
   } finally {
     rmSync(repo, { recursive: true, force: true });

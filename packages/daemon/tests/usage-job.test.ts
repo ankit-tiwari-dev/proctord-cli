@@ -38,7 +38,7 @@ function session(id: string, agentType: Session["agentType"], transcriptPath?: s
 function harness(
   opts: { opener?: (base: TranscriptOpener) => TranscriptOpener; failWrite?: boolean; settleMs?: number } = {},
 ): Harness {
-  const home = mkdtempSync(join(tmpdir(), "ctrlplane-usage-job-"));
+  const home = mkdtempSync(join(tmpdir(), "proctord-usage-job-"));
   const dir = join(home, ".claude", "projects", "proj-a");
   mkdirSync(dir, { recursive: true });
   const transcript = join(dir, "s-1.jsonl");

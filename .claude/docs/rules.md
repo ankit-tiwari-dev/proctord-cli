@@ -1,4 +1,4 @@
-# Working rules for Claude Code in agentdock-cli
+# Working rules for Claude Code in proctord-cli
 
 Root `CLAUDE.md` holds the code invariants and wins over this file. This file holds the longer working rules. Agents, commands and skills point here instead of repeating them.
 
@@ -13,16 +13,16 @@ Root `CLAUDE.md` holds the code invariants and wins over this file. This file ho
 ## Tests
 
 - **Runner:** `node:test` and `node:assert/strict`. Test files live in `packages/<name>/tests/*.test.ts` (and `scripts/tests/`). `npm test` runs them all, with a 60 s timeout per test.
-- **One folder per test:** anything that touches the filesystem makes its own folder with `mkdtempSync(join(tmpdir(), "ctrlplane-<area>-"))` and removes it at the end. Never write into this repo, `process.cwd()` or a fixed shared path (`docs/PITFALLS.md` → P-2).
-- **Isolated user state:** a test that spawns the CLI sets `CTRLPLANE_HOME`, `HOME` and `USERPROFILE` to folders inside its temp folder, so it never reads or writes the developer's `~/.ctrlplane`. See `scratch()` and `cli()` in `packages/cli/tests/regressions.test.ts`.
-- **Inherited variables:** a test of the local, no-daemon path clears `CI` and `CTRLPLANE_MODE` for its own run and restores them, or it fails only on the CI runner (`ISSUE.md` → I-52).
+- **One folder per test:** anything that touches the filesystem makes its own folder with `mkdtempSync(join(tmpdir(), "proctord-<area>-"))` and removes it at the end. Never write into this repo, `process.cwd()` or a fixed shared path (`docs/PITFALLS.md` → P-2).
+- **Isolated user state:** a test that spawns the CLI sets `PROCTORD_HOME`, `HOME` and `USERPROFILE` to folders inside its temp folder, so it never reads or writes the developer's `~/.proctord`. See `scratch()` and `cli()` in `packages/cli/tests/regressions.test.ts`.
+- **Inherited variables:** a test of the local, no-daemon path clears `CI` and `PROCTORD_MODE` for its own run and restores them, or it fails only on the CI runner (`ISSUE.md` → I-52).
 - **Stop what you start:** start a daemon or server inside `try` and stop it in `finally`. Close databases there too. Give every test client a timeout. Otherwise one failed assertion keeps the process alive, and Windows cannot remove the temp folder (`docs/PITFALLS.md` → P-5).
 - **Paths:** build paths with `node:path`, never by joining strings. Compare times as numbers, not formatted text. CI runs Linux, Windows and macOS on Node 22 and 24.
 - **Regression tests:** every bug fix gets `test("regression: <what must stay true>", ...)`. Run it on the old code first and see it fail. Write the old code's actual and expected values into the `ISSUE.md` entry.
 - **Plain names for guards:** a test that cannot fail on the old code (a race you cannot reproduce, a site that was already correct) gets a plain name, not `regression:`, and the `ISSUE.md` entry says why.
 - **Every test catches a real bug.** No test that only repeats the implementation, no padding for coverage, no assertion that cannot fail. Ask what change would turn the test red; if none would, delete or rewrite it.
 - **Every package keeps a test.** `make hygiene` fails when a package has no `tests/*.test.ts` that declares a test.
-- **Manual tries** run only in a throwaway project with `CTRLPLANE_HOME` inside the temp folder (the `agentdock-cli` skill). Never run the hook, `ctrlplane init` or `ctrlplane start` in this repo or a real project to test something: they write `.ctrlplane/` and agent hook config there.
+- **Manual tries** run only in a throwaway project with `PROCTORD_HOME` inside the temp folder (the `proctord-cli` skill). Never run the hook, `proctord init` or `proctord start` in this repo or a real project to test something: they write `.proctord/` and agent hook config there.
 
 ## Gates and evidence
 

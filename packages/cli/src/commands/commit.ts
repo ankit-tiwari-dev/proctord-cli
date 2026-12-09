@@ -6,7 +6,7 @@ export function handleCommitCommand(subjectArgs: string[]): CommandResult {
   if (!subject) {
     return {
       output:
-        'Usage: ctrlplane commit "<commit subject>"\nExample: ctrlplane commit "Implement authentication middleware"',
+        'Usage: proctord commit "<commit subject>"\nExample: proctord commit "Implement authentication middleware"',
       exitCode: 1,
     };
   }

@@ -5,7 +5,7 @@ import {
   argv,
   argvVariants,
   comparablePath,
-  ctrlplaneHome,
+  proctordHome,
   cwdPerSubCommand,
   gitSubcommand,
   isCatastrophicDelete,
@@ -24,7 +24,7 @@ import {
 } from "./command-checks.ts";
 import { isDynamicWord, normalizeProgram } from "./shell.ts";
 import { readFileSync } from "node:fs";
-import { CTRLPLANE_DIR, daemonLockPath } from "../../core/src/index.ts";
+import { PROCTORD_DIR, daemonLockPath } from "../../core/src/index.ts";
 
 /** The running daemon's PID from its lock file, or undefined; read only when a command kills a literal PID. */
 function daemonPid(projectRoot: string): number | undefined {
@@ -52,7 +52,7 @@ export const AGENT_HOOK_CONFIG_FILES: readonly string[] = Object.freeze([
   ".codex/config.toml",
   ".cursor/hooks.json",
   ".opencode/opencode.json",
-  ".opencode/plugins/ctrlplane.mjs",
+  ".opencode/plugins/proctord.mjs",
   ".gemini/settings.json",
 ]);
 
@@ -71,7 +71,7 @@ const AGENT_HOOK_DIRS: readonly string[] = Object.freeze([
 const HOOK_CONFIG_PATHS = [...AGENT_HOOK_CONFIG_FILES, ...AGENT_HOOK_DIRS];
 
 /**
- * Whether an agent may run a `ctrlplane` command: always (`"safe"`), never (`offSwitch: "all"`), or not
+ * Whether an agent may run a `proctord` command: always (`"safe"`), never (`offSwitch: "all"`), or not
  * with some sub-commands. `matchInProse: false` keeps a command out of the raw-text match on prose, so a
  * commit message or doc that names it stays allowed; run as a command, or named in the code argument of
  * an interpreter one-liner (`node -e`, `python -c`, ...), it is still caught.
@@ -82,7 +82,7 @@ export type CommandSafety =
   | { safeOnly: readonly string[]; matchInProse?: false };
 
 /**
- * Every `ctrlplane` command, with the sub-commands an agent must never run on itself: they stop, pause,
+ * Every `proctord` command, with the sub-commands an agent must never run on itself: they stop, pause,
  * weaken or uninstall supervision (`init` can rewrite the hooks), write what the next session is told
  * (`handoff`, `memory add`) or treats as approved (`spec approve`), or choose who supervises (`supervisor`, all but
  * `status`, D-25). Both off-switch checks below are built from this table, and
@@ -128,11 +128,11 @@ function offSwitchPattern(inCode: boolean): string {
 }
 
 // Raw-text match, kept for an off-switch typed inside another program's string
-// (`node -e "execSync('ctrlplane stop')"`), where the shell parser cannot see the words; the code
+// (`node -e "execSync('proctord stop')"`), where the shell parser cannot see the words; the code
 // argument of an interpreter one-liner also gets the `matchInProse: false` commands.
 function offSwitchRegExp(inCode: boolean): RegExp {
   const verbs = offSwitchPattern(inCode);
-  return new RegExp(String.raw`\bctrlplane(?:\.cmd|\.ps1)?\s+${verbs}|\bbin\.ts["']?\s+${verbs}`, "i");
+  return new RegExp(String.raw`\bproctord(?:\.cmd|\.ps1)?\s+${verbs}|\bbin\.ts["']?\s+${verbs}`, "i");
 }
 const SUPERVISOR_OFF_SWITCH = offSwitchRegExp(false);
 const SUPERVISOR_OFF_SWITCH_IN_CODE = offSwitchRegExp(true);
@@ -161,7 +161,7 @@ function isLiteralWord(word: string): boolean {
   return !/[$`*?[]|\{[^}]*(?:,|\.\.)[^}]*\}/.test(word);
 }
 
-/** True when `words` (the command after `ctrlplane`, options removed) is an off-switch in CLI_COMMAND_SAFETY. */
+/** True when `words` (the command after `proctord`, options removed) is an off-switch in CLI_COMMAND_SAFETY. */
 function isOffSwitch(words: string[]): boolean {
   const [a, b] = words.map((w) => w.toLowerCase());
   if (a === undefined) return false;
@@ -174,13 +174,13 @@ function isOffSwitch(words: string[]): boolean {
   return b === undefined || !safety.safeOnly.includes(b);
 }
 
-const CLI_PACKAGE = /@ctrlplane\/cli(?:@[\w.-]+)?$/i;
+const CLI_PACKAGE = /@proctord\/cli(?:@[\w.-]+)?$/i;
 const CLI_SCRIPT = /(?:^|[\\/])bin\.[jt]s$/i;
 
 /**
  * Looks at the words as the shell will run them (quotes and escapes removed, wrappers peeled),
- * so `ctrl''plane "pause"`, `ctrlplane pa\use` and `npx ctrlplane --verbose stop` all match. A
- * command name the shell computes at run time (`c=ctrlplane; $c pause`) followed by an
+ * so `proc''tord "pause"`, `proctord pa\use` and `npx proctord --verbose stop` all match. A
+ * command name the shell computes at run time (`c=proctord; $c pause`) followed by an
  * off-switch verb is treated as the CLI too.
  */
 export function isSupervisorOffSwitch(sub: string): boolean {
@@ -191,7 +191,7 @@ export function isSupervisorOffSwitch(sub: string): boolean {
     for (let i = 0; i < words.length; i++) {
       const w = words[i];
       const isCli =
-        normalizeProgram(w) === "ctrlplane" ||
+        normalizeProgram(w) === "proctord" ||
         CLI_PACKAGE.test(w) ||
         CLI_SCRIPT.test(w) ||
         (i === 0 && isDynamicWord(w));
@@ -251,13 +251,13 @@ export function createSafetyRules(options: SafetyRuleOptions = {}): PolicyRule[]
         const stop = stopsDaemon(ctx.subCommands, () => daemonPid(ctx.projectRoot));
         if (stop === "daemon") {
           return {
-            message: `Security Violation: Agents cannot stop the AgentDock daemon. Stop the process you mean by its own name or PID. (Triggered by command: '${ctx.subCommands.join(" ; ")}')`,
+            message: `Security Violation: Agents cannot stop the Proctord daemon. Stop the process you mean by its own name or PID. (Triggered by command: '${ctx.subCommands.join(" ; ")}')`,
           };
         }
         if (stop === "every-node") {
           return {
             action: "REQUIRE_MANUAL_APPROVAL",
-            message: `This stops every Node process, including the AgentDock daemon and the developer's editor tools. Ask the developer, or stop the process you mean by its own name or PID. (Triggered by command: '${ctx.subCommands.join(" ; ")}')`,
+            message: `This stops every Node process, including the Proctord daemon and the developer's editor tools. Ask the developer, or stop the process you mean by its own name or PID. (Triggered by command: '${ctx.subCommands.join(" ; ")}')`,
           };
         }
         return null;
@@ -265,7 +265,7 @@ export function createSafetyRules(options: SafetyRuleOptions = {}): PolicyRule[]
     },
 
     {
-      id: "RULE-BLOCK-CTRLPLANE-MUTATION",
+      id: "RULE-BLOCK-PROCTORD-MUTATION",
       name: "Protect Control Plane Files",
       description:
         "Blocks agents from modifying supervisor state, specs, user-level config, custom rules or Git internals.",
@@ -273,12 +273,12 @@ export function createSafetyRules(options: SafetyRuleOptions = {}): PolicyRule[]
       category: "integrity",
       alwaysOn: true,
       targetTools: ["Edit", "Write", "Bash"],
-      filePatterns: [".ctrlplane/**", ".git/**"],
+      filePatterns: [".proctord/**", ".git/**"],
       action: "DENY",
       message:
         "Access Denied: AI agents are strictly forbidden from modifying control plane configuration or Git internals.",
       check: (ctx) => {
-        const home = ctrlplaneHome();
+        const home = proctordHome();
         const root = ctx.projectRoot;
         const hit = ctx.filePaths.find((p) => isInside(p, home, root) || isProtectedFile(p, root));
         if (hit)
@@ -287,10 +287,10 @@ export function createSafetyRules(options: SafetyRuleOptions = {}): PolicyRule[]
           };
         const policy: ShellPathPolicy = {
           isProtected: (p) =>
-            matchesAnyGlob(p, [CTRLPLANE_DIR, `${CTRLPLANE_DIR}/**`, ".git", ".git/**"]) ||
+            matchesAnyGlob(p, [PROCTORD_DIR, `${PROCTORD_DIR}/**`, ".git", ".git/**"]) ||
             isInside(p, home, root) ||
             isProtectedFile(p, root),
-          samples: [CTRLPLANE_DIR, ".git", home, ...protectedFiles],
+          samples: [PROCTORD_DIR, ".git", home, ...protectedFiles],
         };
         const sub = shellTouchesProtected(ctx.subCommands, root, policy);
         if (sub) {
@@ -338,7 +338,7 @@ export function createSafetyRules(options: SafetyRuleOptions = {}): PolicyRule[]
       id: "RULE-BLOCK-SUPERVISOR-CREDENTIALS",
       name: "Protect the Supervisor's API key",
       description:
-        "The developer's Supervisor API key lives only in $CTRLPLANE_HOME/credentials.json, or in the environment variable their profile names (D-27). Agents may not read, copy or search that file, or print that variable.",
+        "The developer's Supervisor API key lives only in $PROCTORD_HOME/credentials.json, or in the environment variable their profile names (D-27). Agents may not read, copy or search that file, or print that variable.",
       event: "PreToolUse",
       category: "secrets",
       alwaysOn: true,

@@ -1,6 +1,6 @@
 ---
 name: cleanup
-description: Use to close one open ISSUE.md item in agentdock-cli - check it still applies, map what it touches, make the smallest fix, verify with `make ci`, and mark it FIXED. Not for a new bug (use `fix`) or for finding problems (use `audit`).
+description: Use to close one open ISSUE.md item in proctord-cli - check it still applies, map what it touches, make the smallest fix, verify with `make ci`, and mark it FIXED. Not for a new bug (use `fix`) or for finding problems (use `audit`).
 tools: Bash, Read, Edit, Write, Grep, Glob
 ---
 
@@ -16,7 +16,7 @@ Close one open `ISSUE.md` item. Do not commit unless asked.
 ## 2. Check that it still applies
 
 - Read every file:line the entry names, at `HEAD`.
-- Reproduce the symptom: a test, a command, or a throwaway project (`agentdock-cli` skill).
+- Reproduce the symptom: a test, a command, or a throwaway project (`proctord-cli` skill).
 - Already gone: find the commit with `git log -S "<code>" -- <file>`. Mark the entry `FIXED` with that commit and how you checked. Stop.
 
 ## 3. Map the blast radius

@@ -15,7 +15,7 @@ const BIN = fileURLToPath(new URL("../src/bin.ts", import.meta.url));
 
 function project(prefix: string): string {
   const dir = mkdtempSync(join(tmpdir(), prefix));
-  mkdirSync(join(dir, ".ctrlplane"), { recursive: true });
+  mkdirSync(join(dir, ".proctord"), { recursive: true });
   return dir;
 }
 
@@ -27,9 +27,9 @@ function hookProcess(dir: string, command: string) {
     tool_name: "Bash",
     tool_input: { command },
   });
-  const env: NodeJS.ProcessEnv = { ...process.env, CTRLPLANE_HOME: join(dir, "user-home") };
+  const env: NodeJS.ProcessEnv = { ...process.env, PROCTORD_HOME: join(dir, "user-home") };
   delete env.CI;
-  delete env.CTRLPLANE_MODE;
+  delete env.PROCTORD_MODE;
   const r = spawnSync(process.execPath, [BIN, "hook", "PreToolUse"], {
     cwd: dir,
     input,
@@ -57,11 +57,11 @@ function withEnv<T>(vars: Record<string, string | undefined>, fn: () => Promise<
 
 const goneTarget = () =>
   process.platform === "win32"
-    ? `\\\\.\\pipe\\ctrlplane-gone-${process.pid}-${Date.now()}`
-    : join(tmpdir(), `ctrlplane-gone-${process.pid}-${Date.now()}.sock`);
+    ? `\\\\.\\pipe\\proctord-gone-${process.pid}-${Date.now()}`
+    : join(tmpdir(), `proctord-gone-${process.pid}-${Date.now()}.sock`);
 
 test("regression: an unexpected error while evaluating PreToolUse is reported, and fails closed locally and in CI", async () => {
-  const dir = project("ctrlplane-hookcrash-");
+  const dir = project("proctord-hookcrash-");
   try {
     const stdin = JSON.stringify({
       cwd: dir,
@@ -72,7 +72,7 @@ test("regression: an unexpected error while evaluating PreToolUse is reported, a
     const crash = async () => {
       throw new Error("boom in evaluation");
     };
-    const local = await withEnv({ CI: undefined, CTRLPLANE_MODE: undefined }, () =>
+    const local = await withEnv({ CI: undefined, PROCTORD_MODE: undefined }, () =>
       runHook("PreToolUse", stdin, { cwd: dir, dispatch: crash }),
     );
     assert.equal(local.exitCode, 2, "outside CI a crash blocks the call too (D-18)");
@@ -87,10 +87,10 @@ test("regression: an unexpected error while evaluating PreToolUse is reported, a
 });
 
 test("regression (real process): a null or garbage daemon lock still runs the rules in-process", () => {
-  const dir = project("ctrlplane-locke2e-");
+  const dir = project("proctord-locke2e-");
   try {
     for (const lock of ["null", JSON.stringify({ pid: process.pid, ipcTarget: "nonsense:not-a-port" })]) {
-      writeFileSync(join(dir, ".ctrlplane", "daemon.lock"), lock);
+      writeFileSync(join(dir, ".proctord", "daemon.lock"), lock);
       const res = hookProcess(dir, "rm -rf /");
       assert.equal(res.code, 2, `${lock}: ${res.stderr}`);
     }
@@ -100,14 +100,14 @@ test("regression (real process): a null or garbage daemon lock still runs the ru
 });
 
 test("regression (real process): quoted off-switches and protected-folder deletes are denied without a daemon", () => {
-  const dir = project("ctrlplane-hooke2e-");
+  const dir = project("proctord-hooke2e-");
   try {
     for (const command of [
-      `ctrlplane "pause" 8h`,
-      "ctrl''plane stop",
-      "rm -rf .ctrlplane",
+      `proctord "pause" 8h`,
+      "proc''tord stop",
+      "rm -rf .proctord",
       "(rm -rf /)",
-      "ctrlplane init",
+      "proctord init",
     ]) {
       const res = hookProcess(dir, command);
       assert.equal(res.code, 2, `${command}: ${res.stderr}`);
@@ -119,17 +119,17 @@ test("regression (real process): quoted off-switches and protected-folder delete
 });
 
 test("regression: stop does not kill an unrelated process whose PID is in a stale lock", async () => {
-  const dir = project("ctrlplane-stalestop-");
+  const dir = project("proctord-stalestop-");
   const bystander = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore" });
   try {
     await new Promise((r) => bystander.once("spawn", r));
     writeFileSync(
-      join(dir, ".ctrlplane", "daemon.lock"),
+      join(dir, ".proctord", "daemon.lock"),
       JSON.stringify({ pid: bystander.pid, ipcTarget: goneTarget() }),
     );
     const msg = (await handleStopDaemon(dir)).output;
     assert.equal(isProcessAlive(bystander.pid!), true, `bystander was killed: ${msg}`);
-    assert.equal(existsSync(join(dir, ".ctrlplane", "daemon.lock")), false, "stale lock is removed");
+    assert.equal(existsSync(join(dir, ".proctord", "daemon.lock")), false, "stale lock is removed");
     assert.match(msg, /No running supervisor daemon/);
   } finally {
     bystander.kill();
@@ -138,17 +138,17 @@ test("regression: stop does not kill an unrelated process whose PID is in a stal
 });
 
 test("regression: status and start treat a lock whose daemon does not answer as stale", async () => {
-  const dir = project("ctrlplane-stalestatus-");
+  const dir = project("proctord-stalestatus-");
   const bystander = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore" });
   try {
     await new Promise((r) => bystander.once("spawn", r));
     const stale = JSON.stringify({ pid: bystander.pid, ipcTarget: goneTarget() });
-    writeFileSync(join(dir, ".ctrlplane", "daemon.lock"), stale);
+    writeFileSync(join(dir, ".proctord", "daemon.lock"), stale);
     assert.match((await handleStatus(dir)).output, /OFFLINE/);
-    assert.equal(existsSync(join(dir, ".ctrlplane", "daemon.lock")), false);
+    assert.equal(existsSync(join(dir, ".proctord", "daemon.lock")), false);
 
-    writeFileSync(join(dir, ".ctrlplane", "daemon.lock"), stale);
-    const started = (await withEnv({ CTRLPLANE_HOME: join(dir, "user-home") }, () => handleStartDaemon(dir))).output;
+    writeFileSync(join(dir, ".proctord", "daemon.lock"), stale);
+    const started = (await withEnv({ PROCTORD_HOME: join(dir, "user-home") }, () => handleStartDaemon(dir))).output;
     assert.match(started, /started \(PID: \d+/, started);
     assert.doesNotMatch(started, new RegExp(`PID: ${bystander.pid}\\b`));
   } finally {
@@ -158,17 +158,17 @@ test("regression: status and start treat a lock whose daemon does not answer as 
   }
 });
 
-test("regression: init checks the agent settings before it creates .ctrlplane", () => {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-initcheck-"));
+test("regression: init checks the agent settings before it creates .proctord", () => {
+  const dir = mkdtempSync(join(tmpdir(), "proctord-initcheck-"));
   try {
     mkdirSync(join(dir, ".claude"), { recursive: true });
     writeFileSync(join(dir, ".claude", "settings.local.json"), "{ broken");
     assert.throws(() => handleInit({ projectPath: dir, agent: "claude" }), /settings\.local\.json is not valid JSON/);
-    assert.equal(existsSync(join(dir, ".ctrlplane")), false, "nothing is created when a settings file cannot be read");
+    assert.equal(existsSync(join(dir, ".proctord")), false, "nothing is created when a settings file cannot be read");
 
     writeFileSync(join(dir, ".claude", "settings.local.json"), '\uFEFF{"theme":"dark"}');
     assert.equal(handleInit({ projectPath: dir, agent: "claude" }).success, true);
-    assert.equal(existsSync(join(dir, ".ctrlplane")), true);
+    assert.equal(existsSync(join(dir, ".proctord")), true);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

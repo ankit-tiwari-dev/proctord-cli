@@ -1,4 +1,4 @@
-// The `ctrlplane policies`, `pause` and `resume` commands.
+// The `proctord policies`, `pause` and `resume` commands.
 import { resolve } from "node:path";
 import {
   buildProjectEngine,
@@ -68,7 +68,7 @@ export async function handlePoliciesCommand(
 
   if (sub === "show") {
     const rule = rules.find((r) => r.id === args[0]);
-    if (!rule) return { output: `Unknown rule '${args[0] ?? ""}'. Run \`ctrlplane policies list\`.`, exitCode: 2 };
+    if (!rule) return { output: `Unknown rule '${args[0] ?? ""}'. Run \`proctord policies list\`.`, exitCode: 2 };
     const eff = engine.resolveRule(rule);
     return {
       output: [
@@ -120,7 +120,7 @@ export async function handlePoliciesCommand(
     const [id, param, raw] = args;
     const rule = rules.find((r) => r.id === id);
     if (!rule || !param || raw === undefined)
-      return { output: "Usage: ctrlplane policies set <rule-id> <param> <json-value> [--local|--user]", exitCode: 2 };
+      return { output: "Usage: proctord policies set <rule-id> <param> <json-value> [--local|--user]", exitCode: 2 };
     let value: unknown;
     try {
       value = JSON.parse(raw);
@@ -148,7 +148,7 @@ export async function handlePoliciesCommand(
     if (!command && !file && event === "PreToolUse") {
       return {
         output:
-          'Usage: ctrlplane policies test --command "git push --force" [--expect deny]  |  --file path [--tool Edit]',
+          'Usage: proctord policies test --command "git push --force" [--expect deny]  |  --file path [--tool Edit]',
         exitCode: 2,
       };
     }
@@ -181,7 +181,7 @@ export async function handlePoliciesCommand(
     return { output: lines.join("\n"), exitCode: 0 };
   }
 
-  return { output: "Usage: ctrlplane policies <list|show|enable|disable|observe|enforce|set|test> ...", exitCode: 2 };
+  return { output: "Usage: proctord policies <list|show|enable|disable|observe|enforce|set|test> ...", exitCode: 2 };
 }
 
 export function handlePauseCommand(args: string[], projectPath = process.cwd()): CommandResult {
@@ -190,7 +190,7 @@ export function handlePauseCommand(args: string[], projectPath = process.cwd()):
   const state = setPause(resolve(projectPath), ms);
   const capped = state.until < Date.now() + ms - 1000;
   return {
-    output: `Supervision paused until ${new Date(state.until).toLocaleTimeString()}${capped ? " (capped: a pause run can last at most 8h)" : ""}. Always-on integrity rules still apply. Resume with \`ctrlplane resume\`.`,
+    output: `Supervision paused until ${new Date(state.until).toLocaleTimeString()}${capped ? " (capped: a pause run can last at most 8h)" : ""}. Always-on integrity rules still apply. Resume with \`proctord resume\`.`,
     exitCode: 0,
   };
 }

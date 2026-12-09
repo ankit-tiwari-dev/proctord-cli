@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { handleInit } from "./commands/init.ts";
 import { handleStartDaemon, handleStopDaemon, handleStatus, handleRunDaemon } from "./commands/daemon.ts";
 import { handleSpecCommand } from "./commands/spec.ts";
@@ -25,14 +26,19 @@ function print(res: CommandResult): number {
   return res.exitCode;
 }
 
+// The package root sits three folders up both in the repo (packages/cli/src) and in the npm build (dist/cli/src).
+const VERSION = (
+  JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8")) as { version: string }
+).version;
+
 const HELP = `
-AI Development Control Plane (@ctrlplane) v0.3.0
+Proctord v${VERSION}: rules and a supervisor for AI coding agents
 
 USAGE:
-  ctrlplane <command> [options]
+  proctord <command> [options]
 
 SUPERVISOR COMMANDS:
-  init [--agent <name>]    Initialize .ctrlplane config and inject hooks (claude|codex|opencode|all)
+  init [--agent <name>]    Initialize .proctord config and inject hooks (claude|codex|opencode|all)
   start                    Start supervisor daemon in background
   stop                     Stop running supervisor daemon
   status                   Display daemon health and active session status
@@ -47,7 +53,7 @@ POLICY COMMANDS:
   policies set <id> <param> <json>    Change a rule parameter      [--local|--user]
   policies test --command "<cmd>" [--expect deny|ask|instruct|allow]
                                       Dry-run a tool call; exits 1 if --expect fails
-  check-design [--base origin/main]   Check the branch against the design rules in .ctrlplane/policies.json
+  check-design [--base origin/main]   Check the branch against the design rules in .proctord/policies.json
                                       at the base; exits 1 on a broken rule, 2 if it cannot check
 
 SUPERVISOR (LAYER 2, D-25) — run these in your own terminal:
@@ -79,7 +85,7 @@ function flagValue(args: string[], name: string): string | undefined {
 }
 
 /**
- * Every `ctrlplane` command. Each returns a CommandResult, so a handler that fails has to say so in its exit code;
+ * Every `proctord` command. Each returns a CommandResult, so a handler that fails has to say so in its exit code;
  * a string or a bare number does not type-check here. CLI_COMMAND_SAFETY must classify every key (command-safety.test.ts).
  */
 export const COMMANDS: Readonly<Record<string, (args: string[]) => CommandResult | Promise<CommandResult>>> = {
@@ -121,7 +127,8 @@ export const COMMANDS: Readonly<Record<string, (args: string[]) => CommandResult
 };
 
 export async function runCli(args: string[]): Promise<number> {
-  const command = args[0] || "help";
+  if (args[0] === "--version" || args[0] === "-v") return print(ok(VERSION));
+  const command = args[0] === "--help" || args[0] === "-h" ? "help" : args[0] || "help";
   const handler = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
   if (!handler) return print(failed(`Unknown command '${command}'.\n${HELP}`));
   return print(await handler(args.slice(1)));

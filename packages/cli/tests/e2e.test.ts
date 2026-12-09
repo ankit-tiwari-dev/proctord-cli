@@ -12,14 +12,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 test("FULL E2E INTEGRATION: Init -> Spec -> Supervise -> Block Tamper -> Verify -> Audit", async () => {
-  const tmpProject = mkdtempSync(join(tmpdir(), "ctrlplane-e2e-"));
+  const tmpProject = mkdtempSync(join(tmpdir(), "proctord-e2e-"));
   let daemon: SupervisorDaemon | undefined;
 
   try {
     // 1. Initialize project
     const initRes = handleInit({ projectPath: tmpProject, agent: "claude" });
     assert.equal(initRes.success, true);
-    assert.ok(existsSync(join(tmpProject, ".ctrlplane", "spec.md")));
+    assert.ok(existsSync(join(tmpProject, ".proctord", "spec.md")));
     assert.ok(existsSync(join(tmpProject, ".claude", "settings.local.json")));
 
     // 2. Manage and approve specification
@@ -29,7 +29,7 @@ test("FULL E2E INTEGRATION: Init -> Spec -> Supervise -> Block Tamper -> Verify 
     // 3. Start Supervisor Daemon
     daemon = new SupervisorDaemon({
       projectPath: tmpProject,
-      dbPath: join(tmpProject, ".ctrlplane", "audit.db"),
+      dbPath: join(tmpProject, ".proctord", "audit.db"),
     });
     const endpoint = await daemon.start();
     assert.ok(endpoint.path || endpoint.port);
@@ -83,7 +83,7 @@ new file mode 100644
     });
     const verifyOutput = verify.output;
 
-    assert.ok(verifyOutput.includes("CTRLPLANE VERIFICATION REPORT"));
+    assert.ok(verifyOutput.includes("PROCTORD VERIFICATION REPORT"));
     assert.ok(verifyOutput.includes("TIER 1: DETERMINISTIC SYSTEM CHECKS"));
     // No test, typecheck or lint command was given, so the run is not verified.
     assert.equal(verify.exitCode, 1);
@@ -94,7 +94,7 @@ new file mode 100644
       quiz: true,
     });
 
-    assert.ok(explainOutput.output.includes("CTRLPLANE DELTA EXPLANATION"));
+    assert.ok(explainOutput.output.includes("PROCTORD DELTA EXPLANATION"));
     assert.ok(explainOutput.output.includes("MODIFIED SYMBOLS & BLAST RADIUS"));
 
     // 8. Query Audit Trail

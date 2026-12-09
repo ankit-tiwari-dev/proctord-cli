@@ -42,7 +42,7 @@ export function handleBacktraceCommand(targetPath?: string): CommandResult {
   if (transcripts.length === 0) {
     return {
       output:
-        "No local agent transcripts found in ~/.claude/projects/. Pass a direct transcript path: `ctrlplane backtrace <path.jsonl>`",
+        "No local agent transcripts found in ~/.claude/projects/. Pass a direct transcript path: `proctord backtrace <path.jsonl>`",
       exitCode: 0,
     };
   }
@@ -68,7 +68,7 @@ export function handleBacktraceCommand(targetPath?: string): CommandResult {
 
 function formatBacktraceSession(session: Session): string {
   const lines = [
-    `=== AgentDock Backtrace Recovery ===`,
+    `=== Proctord Backtrace Recovery ===`,
     `Session:      ${session.sessionId}`,
     `Agent Type:   ${session.agentType}`,
     `Total Turns:  ${session.totalTurns}`,

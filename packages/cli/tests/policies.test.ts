@@ -6,9 +6,9 @@ import { join } from "node:path";
 import { handlePauseCommand, handlePoliciesCommand, handleResumeCommand } from "../src/commands/policies.ts";
 
 function tempProject(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-cli-"));
-  mkdirSync(join(dir, ".ctrlplane"), { recursive: true });
-  process.env.CTRLPLANE_HOME = join(dir, "user-home");
+  const dir = mkdtempSync(join(tmpdir(), "proctord-cli-"));
+  mkdirSync(join(dir, ".proctord"), { recursive: true });
+  process.env.PROCTORD_HOME = join(dir, "user-home");
   return dir;
 }
 
@@ -36,15 +36,15 @@ test("policies observe/disable write to the chosen scope, always-on rules refuse
   const dir = tempProject();
   try {
     assert.equal((await handlePoliciesCommand("observe", ["RULE-ASK-SUDO", "--local"], dir)).exitCode, 0);
-    const local = JSON.parse(readFileSync(join(dir, ".ctrlplane", "policies.local.json"), "utf8"));
+    const local = JSON.parse(readFileSync(join(dir, ".proctord", "policies.local.json"), "utf8"));
     assert.equal(local.rules["RULE-ASK-SUDO"].mode, "observe");
-    assert.equal(existsSync(join(dir, ".ctrlplane", "policies.json")), false);
+    assert.equal(existsSync(join(dir, ".proctord", "policies.json")), false);
 
     const after = await handlePoliciesCommand("test", ["--command", "sudo ls", "--expect", "allow"], dir);
     assert.equal(after.exitCode, 0);
     assert.match(after.output, /Observed: RULE-ASK-SUDO would ask/);
 
-    const refused = await handlePoliciesCommand("disable", ["RULE-BLOCK-CTRLPLANE-MUTATION"], dir);
+    const refused = await handlePoliciesCommand("disable", ["RULE-BLOCK-PROCTORD-MUTATION"], dir);
     assert.equal(refused.exitCode, 2);
     assert.match(refused.output, /always-on/);
   } finally {
@@ -58,7 +58,7 @@ test("regression: policies set rejects a param name the rule does not have", asy
     const typo = await handlePoliciesCommand("set", ["RULE-LARGE-FILE-WRITE", "maxBytes", "1024"], dir);
     assert.equal(typo.exitCode, 2);
     assert.match(typo.output, /Known: thresholdKb/);
-    assert.equal(existsSync(join(dir, ".ctrlplane", "policies.json")), false);
+    assert.equal(existsSync(join(dir, ".proctord", "policies.json")), false);
 
     const ok = await handlePoliciesCommand(
       "set",
@@ -94,15 +94,15 @@ test("regression: disable/observe default to the local file and refuse an explic
     const off = await handlePoliciesCommand("disable", ["RULE-BLOCK-SECRET-READS"], dir);
     assert.equal(off.exitCode, 0);
     assert.match(off.output, /policies\.local\.json/);
-    const local = JSON.parse(readFileSync(join(dir, ".ctrlplane", "policies.local.json"), "utf8"));
+    const local = JSON.parse(readFileSync(join(dir, ".proctord", "policies.local.json"), "utf8"));
     assert.equal(local.rules["RULE-BLOCK-SECRET-READS"].enabled, false);
-    assert.equal(existsSync(join(dir, ".ctrlplane", "policies.json")), false);
+    assert.equal(existsSync(join(dir, ".proctord", "policies.json")), false);
 
     const refused = await handlePoliciesCommand("observe", ["RULE-BLOCK-DESTRUCTIVE-SHELL", "--project"], dir);
     assert.equal(refused.exitCode, 2);
     assert.match(refused.output, /--local/);
     assert.match(refused.output, /--user/);
-    assert.equal(existsSync(join(dir, ".ctrlplane", "policies.json")), false);
+    assert.equal(existsSync(join(dir, ".proctord", "policies.json")), false);
 
     const on = await handlePoliciesCommand("enforce", ["RULE-ASK-SUDO"], dir);
     assert.equal(on.exitCode, 0);

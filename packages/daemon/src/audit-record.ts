@@ -10,11 +10,11 @@ import type {
 } from "../../core/src/index.ts";
 import { StorageEngine } from "../../storage/src/index.ts";
 import { getRunningDaemonLock } from "./lock.ts";
-import { DEFAULT_SESSION_ID, auditDbPath, ctrlplaneDir } from "../../core/src/index.ts";
+import { DEFAULT_SESSION_ID, auditDbPath, proctordDir } from "../../core/src/index.ts";
 
 /**
  * One audit row per hook call, built the same way whether the daemon or the hook process writes it,
- * so `ctrlplane audit` and the dashboard cannot tell the two apart.
+ * so `proctord audit` and the dashboard cannot tell the two apart.
  */
 
 export const EVENT_TYPE: Record<HookEventName, EventType> = {
@@ -75,7 +75,7 @@ export function auditEventId(sessionId: string, sequenceNum: number, createdAt: 
 
 /**
  * Records a hook call from the hook process itself, for when no daemon is running. Only in a project that was
- * set up (`.ctrlplane` exists), and never while a daemon runs: a daemon that answered too slowly still records
+ * set up (`.proctord` exists), and never while a daemon runs: a daemon that answered too slowly still records
  * the call itself, and writing it here as well would count it twice. Git details are left as unknown, because
  * the hook must exit promptly.
  */
@@ -85,7 +85,7 @@ export function recordWithoutDaemon(
   result: PolicyEvaluationResult,
   executionDurationMs: number,
 ): boolean {
-  if (!existsSync(ctrlplaneDir(projectRoot)) || getRunningDaemonLock(projectRoot)) return false;
+  if (!existsSync(proctordDir(projectRoot)) || getRunningDaemonLock(projectRoot)) return false;
   const sessionId = payload.sessionId ?? DEFAULT_SESSION;
   const createdAt = Date.now();
   const storage = new StorageEngine(auditDbPath(projectRoot));

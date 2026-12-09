@@ -1,10 +1,10 @@
-# AgentDock system architecture
+# Proctord system architecture
 
-AgentDock is the local safety and audit layer for AI coding agents (D-17). It sits between an agent harness (Claude Code, Codex, OpenCode) and the developer's machine. Before each tool call the harness asks AgentDock's hook. The hook answers allow, deny, steer or ask the human, and records what happened.
+Proctord is the local safety and audit layer for AI coding agents (D-17). It sits between an agent harness (Claude Code, Codex, OpenCode) and the developer's machine. Before each tool call the harness asks Proctord's hook. The hook answers allow, deny, steer or ask the human, and records what happened.
 
-This document covers the whole system: the CLI in this repo (`agentdock-cli`) and the read-only dashboard in the [AgentDock](https://github.com/ankit-tiwari-dev/AgentDock) repo. The package table and state paths stay in [`ARCHITECTURE.md`](ARCHITECTURE.md); the reasons stay in [`DECISIONS.md`](DECISIONS.md). This file shows how the parts fit together, with diagrams, and what the project learned from its own mistakes.
+This document covers the whole system: the CLI in this repo (`proctord-cli`) and the read-only dashboard in the [Proctord](https://github.com/ankit-tiwari-dev/Proctord) repo. The package table and state paths stay in [`ARCHITECTURE.md`](ARCHITECTURE.md); the reasons stay in [`DECISIONS.md`](DECISIONS.md). This file shows how the parts fit together, with diagrams, and what the project learned from its own mistakes.
 
-Decision numbers without a prefix (D-18) are this repo's. Decisions of the dashboard repo are written `AgentDock D-1`.
+Decision numbers without a prefix (D-18) are this repo's. Decisions of the dashboard repo are written `Proctord D-1`.
 
 ## Contents
 
@@ -31,7 +31,7 @@ Decision numbers without a prefix (D-18) are this repo's. Decisions of the dashb
 
 Agents now write most of the code and open the pull requests. Reading every line is no longer the bottleneck: an agent can find bugs in code as well as most people. What an agent cannot be trusted with is the decisions above the code, the architecture and product design the team already chose. To make its task pass, an agent quietly bends one of them, and the damage shows months later.
 
-AgentDock stops those moves while the agent works and keeps the human in charge of the design:
+Proctord stops those moves while the agent works and keeps the human in charge of the design:
 
 | It does                                                                                 | It does not (D-17, D-19, D-21)                                  |
 | --------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -52,14 +52,14 @@ flowchart LR
     dev(["Developer"])
     subgraph machine["Developer's machine"]
         harness["Agent harness<br/>Claude Code · Codex · OpenCode"]
-        hook["ctrlplane hook<br/>(one short process per event)"]
-        daemon["ctrlplane daemon<br/>(one per project, optional)"]
-        db[("&lt;project&gt;/.ctrlplane/audit.db<br/>SQLite, WAL")]
-        dash["AgentDock dashboard<br/>backend on 127.0.0.1:45820"]
+        hook["proctord hook<br/>(one short process per event)"]
+        daemon["proctord daemon<br/>(one per project, optional)"]
+        db[("&lt;project&gt;/.proctord/audit.db<br/>SQLite, WAL")]
+        dash["Proctord dashboard<br/>backend on 127.0.0.1:45820"]
         browser["Browser"]
-        repo["Project repository<br/>code · .ctrlplane/policies.json · docs/DECISIONS.md"]
+        repo["Project repository<br/>code · .proctord/policies.json · docs/DECISIONS.md"]
     end
-    ci["CI<br/>ctrlplane check-design"]
+    ci["CI<br/>proctord check-design"]
 
     dev -->|prompts, approvals| harness
     harness -->|"hook event JSON on stdin"| hook
@@ -76,16 +76,16 @@ flowchart LR
 
 - The hook is the only part on the agent's path. It must answer within 1500 ms.
 - The daemon is an optimisation, not a dependency (D-1). Without it the hook runs the same rules in its own process.
-- `audit.db` is the only contract between the CLI and the dashboard (D-23, AgentDock D-1). The hook never calls the dashboard over the network.
+- `audit.db` is the only contract between the CLI and the dashboard (D-23, Proctord D-1). The hook never calls the dashboard over the network.
 
 ## 3. Processes, files and ports
 
 ```mermaid
 flowchart TB
-    subgraph user["User state: $CTRLPLANE_HOME (default ~/.ctrlplane)"]
+    subgraph user["User state: $PROCTORD_HOME (default ~/.proctord)"]
         upol["policies.json<br/>your rules for every project"]
     end
-    subgraph proj["Project state: &lt;project&gt;/.ctrlplane/"]
+    subgraph proj["Project state: &lt;project&gt;/.proctord/"]
         ppol["policies.json<br/>committed: may only tighten (D-16)"]
         lpol["policies.local.json<br/>this clone only"]
         audit[("audit.db")]
@@ -94,21 +94,21 @@ flowchart TB
         lock["daemon.lock<br/>PID, IPC address, shutdown token"]
         pause["pause state<br/>time-boxed, at most 8 h per run"]
     end
-    hookp["ctrlplane hook &lt;Event&gt;"] --> ppol & lpol & upol
+    hookp["proctord hook &lt;Event&gt;"] --> ppol & lpol & upol
     hookp --> lock
-    daemonp["ctrlplane daemon-run"] --> audit & blobs
+    daemonp["proctord daemon-run"] --> audit & blobs
     daemonp --> lock
-    backend["AgentDock backend<br/>node:http + ws, read-only"] -->|readOnly connection| audit
+    backend["Proctord backend<br/>node:http + ws, read-only"] -->|readOnly connection| audit
 ```
 
-| Process                  | Started by                                  | Lifetime                    | Talks to                               |
-| ------------------------ | ------------------------------------------- | --------------------------- | -------------------------------------- |
-| `ctrlplane hook`         | The harness, once per hook event            | Milliseconds                | The daemon over IPC, or nothing        |
-| `ctrlplane daemon-run`   | `ctrlplane start`                           | Until `ctrlplane stop`      | Hooks over a named pipe or Unix socket |
-| AgentDock backend        | The developer (`node`, or the Docker image) | While the dashboard is open | `audit.db` (read-only) and the browser |
-| `ctrlplane check-design` | CI, or the developer before a push          | Seconds                     | `git` only                             |
+| Process                 | Started by                                  | Lifetime                    | Talks to                               |
+| ----------------------- | ------------------------------------------- | --------------------------- | -------------------------------------- |
+| `proctord hook`         | The harness, once per hook event            | Milliseconds                | The daemon over IPC, or nothing        |
+| `proctord daemon-run`   | `proctord start`                            | Until `proctord stop`       | Hooks over a named pipe or Unix socket |
+| Proctord backend        | The developer (`node`, or the Docker image) | While the dashboard is open | `audit.db` (read-only) and the browser |
+| `proctord check-design` | CI, or the developer before a push          | Seconds                     | `git` only                             |
 
-The daemon's IPC address is a per-process name: `\\.\pipe\ctrlplane-<pid>-<id>` on Windows, `/tmp/ctrlplane-<pid>-<id>.sock` elsewhere. Its address and a shutdown token are in `daemon.lock`, and only a frame carrying that token can stop it (D-16, I-63).
+The daemon's IPC address is a per-process name: `\\.\pipe\proctord-<pid>-<id>` on Windows, `/tmp/proctord-<pid>-<id>.sock` elsewhere. Its address and a shutdown token are in `daemon.lock`, and only a frame carrying that token can stop it (D-16, I-63).
 
 ## 4. Packages and their dependencies
 
@@ -126,7 +126,7 @@ flowchart BT
     adapters["agent-adapters<br/>payload normalizers, hook client"]
     verifier["verifier"]
     explanation["explanation<br/>diff summary, blast radius"]
-    cli["cli<br/>the ctrlplane command"]
+    cli["cli<br/>the proctord command"]
 
     storage --> core
     git --> core
@@ -150,7 +150,7 @@ The `daemon` ↔ `agent-adapters` pair is a known cycle that the table allows (`
 sequenceDiagram
     autonumber
     participant A as Agent harness
-    participant H as ctrlplane hook
+    participant H as proctord hook
     participant D as Daemon
     participant P as Policy engine
     participant S as audit.db
@@ -171,12 +171,12 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     participant A as Agent harness
-    participant H as ctrlplane hook
+    participant H as proctord hook
     participant P as Policy engine (in-process)
     participant S as audit.db
     A->>H: PreToolUse JSON on stdin
     H->>H: no daemon.lock, or no answer in time
-    alt CI (CI=true or CTRLPLANE_MODE=ci)
+    alt CI (CI=true or PROCTORD_MODE=ci)
         H-->>A: deny: supervision cannot be confirmed (fail closed)
     else developer machine
         H->>P: load project engine, evaluate
@@ -228,7 +228,7 @@ flowchart LR
     custom["Custom rules module<br/>user config only"]
     subgraph overrides["Overrides, later wins"]
         direction LR
-        u["user<br/>$CTRLPLANE_HOME/policies.json"] --> p["project<br/>.ctrlplane/policies.json<br/>tighten-only filter"] --> l["local<br/>.ctrlplane/policies.local.json"]
+        u["user<br/>$PROCTORD_HOME/policies.json"] --> p["project<br/>.proctord/policies.json<br/>tighten-only filter"] --> l["local<br/>.proctord/policies.local.json"]
     end
     builtins --> engine["PolicyEngine<br/>rules in this order"]
     design --> engine
@@ -238,8 +238,8 @@ flowchart LR
 
 - **Order matters.** Built-ins are evaluated first, so a custom rule can never pre-empt an integrity rule. A custom rule whose id clashes with a built-in is refused.
 - **The committed project file can only tighten** (D-16). `enabled: false`, `mode: "observe"` or a softer action from it are dropped with a warning, because anyone who can push to the repo, an agent included, decides what that file says.
-- **Always-on rules** (supervision self-protection, `.ctrlplane/**` and `.git/**` writes) ignore pause, observe mode and overrides.
-- **Custom rules modules** load only from `$CTRLPLANE_HOME`, never from the project (I-61).
+- **Always-on rules** (supervision self-protection, `.proctord/**` and `.git/**` writes) ignore pause, observe mode and overrides.
+- **Custom rules modules** load only from `$PROCTORD_HOME`, never from the project (I-61).
 
 ### Evaluating one call
 
@@ -266,9 +266,9 @@ Shell commands are split and matched on the words the shell will run (`shell.ts`
 
 ## 8. Guarding design decisions
 
-> Status: in review, [agentdock-cli#40](https://github.com/ankit-tiwari-dev/agentdock-cli/pull/40) (D-24).
+> Status: in review, [proctord-cli#40](https://github.com/ankit-tiwari-dev/proctord-cli/pull/40) (D-24).
 
-A repo writes the decisions an agent must not bend as `designRules` in its committed `.ctrlplane/policies.json`. Each rule names the decision it protects, from that repo's own `docs/DECISIONS.md`. This example is AgentDock D-15:
+A repo writes the decisions an agent must not bend as `designRules` in its committed `.proctord/policies.json`. Each rule names the decision it protects, from that repo's own `docs/DECISIONS.md`. This example is Proctord D-15:
 
 ```json
 {
@@ -291,14 +291,14 @@ The same rule is checked twice, at two moments:
 
 ```mermaid
 flowchart LR
-    rules[".ctrlplane/policies.json<br/>designRules"]
+    rules[".proctord/policies.json<br/>designRules"]
     subgraph work["While the agent works"]
         edit["Agent: Edit / Write"] --> hookc["hook: DESIGN-&lt;id&gt; rule"]
         hookc -->|breaks| d1["DENY: 'breaks D-15: the backend<br/>imports no npm package'"]
         d1 --> fix["agent changes course"]
     end
     subgraph merge["At merge"]
-        pr["Pull request"] --> cd["ctrlplane check-design --base origin/main"]
+        pr["Pull request"] --> cd["proctord check-design --base origin/main"]
         cd --> r0["exit 0: every rule holds"]
         cd --> r1["exit 1: decision, file, line"]
         cd --> r2["exit 2: cannot check → fail closed"]
@@ -397,11 +397,11 @@ erDiagram
     }
 ```
 
-It is called an audit trail, not an immutable log: there is no hash chain yet (D-17). The dashboard builds its test databases only from the CLI's real schema (`backend/tests/fixtures/cli-schema.sql` in AgentDock), so the two repos cannot drift apart silently.
+It is called an audit trail, not an immutable log: there is no hash chain yet (D-17). The dashboard builds its test databases only from the CLI's real schema (`backend/tests/fixtures/cli-schema.sql` in Proctord), so the two repos cannot drift apart silently.
 
 ## 11. The dashboard
 
-The dashboard (the AgentDock repo) only reads. It has no keys, calls no model and changes nothing (AgentDock D-15, in review in [AgentDock#37](https://github.com/ankit-tiwari-dev/AgentDock/pull/37)).
+The dashboard (the Proctord repo) only reads. It has no keys, calls no model and changes nothing (Proctord D-15, in review in [Proctord#37](https://github.com/ankit-tiwari-dev/Proctord/pull/37)).
 
 ```mermaid
 flowchart LR
@@ -418,9 +418,9 @@ flowchart LR
     browser --> gate --> api & ws & static
 ```
 
-- **Polling, not push from the hook** (AgentDock D-1). The hook's path gets no network call, history survives a backend restart, and the dashboard shows exactly what the redacted audit log holds.
-- **Host and Origin checks instead of a token** (AgentDock D-2, D-13). The callers to keep out are web pages in the developer's own browser; a token file would not stop a local process anyway.
-- **In Docker** the port is published only to `127.0.0.1` and the project is mounted read-only (AgentDock D-4). A writable bind mount made SQLite's WAL reads fail on Docker Desktop, and the read-only mount is what works.
+- **Polling, not push from the hook** (Proctord D-1). The hook's path gets no network call, history survives a backend restart, and the dashboard shows exactly what the redacted audit log holds.
+- **Host and Origin checks instead of a token** (Proctord D-2, D-13). The callers to keep out are web pages in the developer's own browser; a token file would not stop a local process anyway.
+- **In Docker** the port is published only to `127.0.0.1` and the project is mounted read-only (Proctord D-4). A writable bind mount made SQLite's WAL reads fail on Docker Desktop, and the read-only mount is what works.
 
 ## 12. Trust boundaries and threat model
 
@@ -428,13 +428,13 @@ flowchart LR
 flowchart TB
     subgraph untrusted["Untrusted: decided by the agent or the repo"]
         agentin["tool inputs, prompts,<br/>file contents, branch names"]
-        projcfg["committed .ctrlplane/policies.json"]
+        projcfg["committed .proctord/policies.json"]
         webpages["other web pages in the browser"]
     end
     subgraph trusted["Trusted: decided by the developer"]
-        usercfg["$CTRLPLANE_HOME config<br/>and custom rules module"]
+        usercfg["$PROCTORD_HOME config<br/>and custom rules module"]
         localcfg["policies.local.json"]
-        pausecmd["ctrlplane pause (own terminal)"]
+        pausecmd["proctord pause (own terminal)"]
     end
     agentin -->|"parsed as shell words, redacted,<br/>neutralised before it re-enters context"| hookz["hook / daemon"]
     projcfg -->|"tighten-only filter, no code execution"| hookz
@@ -444,12 +444,12 @@ flowchart TB
     webpages -->|"Host + Origin gate, GET only"| dashz["dashboard backend"]
 ```
 
-What AgentDock is (D-19): a guard that catches an agent's mistakes and over-eager actions. What it is not: a sandbox against an agent that sets out to get round it. The rules are a deny-list over what tools say they will do, and a deny-list is never complete. The known gaps are listed in the README ("What it is not"). To contain an agent you do not trust, run it in a container or the harness's own sandbox, with AgentDock inside it.
+What Proctord is (D-19): a guard that catches an agent's mistakes and over-eager actions. What it is not: a sandbox against an agent that sets out to get round it. The rules are a deny-list over what tools say they will do, and a deny-list is never complete. The known gaps are listed in the README ("What it is not"). To contain an agent you do not trust, run it in a container or the harness's own sandbox, with Proctord inside it.
 
 The rules below exist because each was once broken (see [section 15](#15-lessons-learned)):
 
 - An agent can never switch supervision off: off-switch commands are classified in `CLI_COMMAND_SAFETY`, and a test fails on any command that is not.
-- `.ctrlplane/**`, `.git/**`, `$CTRLPLANE_HOME` and the custom rules module are protected from agent writes.
+- `.proctord/**`, `.git/**`, `$PROCTORD_HOME` and the custom rules module are protected from agent writes.
 - A pause is time-boxed: at most 8 h per run, however often it is renewed.
 - Every regular expression on agent input is linear: a quadratic regex could overrun the 1500 ms budget and stall the hook (I-49).
 
@@ -497,7 +497,7 @@ flowchart LR
         r2["commit, coach, cost, backtrace"]
         r3["explain's comprehension quiz"]
         r4["supervisor command + keychain"]
-        r5["AI session summaries + CTRLPLANE_NESTED"]
+        r5["AI session summaries + PROCTORD_NESTED"]
         r6["dashboard: model providers,<br/>Settings, Plan & review, extension"]
     end
     subgraph add["Additions (decided)"]
@@ -509,13 +509,13 @@ flowchart LR
     a2 --> a3
 ```
 
-| Decision | What changes                                                                                      | Tracked in                       |
-| -------- | ------------------------------------------------------------------------------------------------- | -------------------------------- |
-| D-20     | `verify`, `commit`, `coach`, `cost`, `backtrace` and the quiz go                                  | agentdock-cli #27–#31            |
-| D-21     | No model calls, no keys: `ctrlplane supervisor` and the keychain go; the dashboard's providers go | agentdock-cli #32, AgentDock #37 |
-| D-22     | Session summaries become deterministic only; `CTRLPLANE_NESTED` goes                              | agentdock-cli #33                |
-| D-23     | The daemon writes each session's change summary to `audit.db`; the dashboard only reads it        | agentdock-cli #34                |
-| D-24     | Design decisions are guarded by declared rules, in the hook and in CI                             | agentdock-cli #40                |
+| Decision | What changes                                                                                     | Tracked in                     |
+| -------- | ------------------------------------------------------------------------------------------------ | ------------------------------ |
+| D-20     | `verify`, `commit`, `coach`, `cost`, `backtrace` and the quiz go                                 | proctord-cli #27–#31           |
+| D-21     | No model calls, no keys: `proctord supervisor` and the keychain go; the dashboard's providers go | proctord-cli #32, Proctord #37 |
+| D-22     | Session summaries become deterministic only; `PROCTORD_NESTED` goes                              | proctord-cli #33               |
+| D-23     | The daemon writes each session's change summary to `audit.db`; the dashboard only reads it       | proctord-cli #34               |
+| D-24     | Design decisions are guarded by declared rules, in the hook and in CI                            | proctord-cli #40               |
 
 Once these land, the `daemon` writes one more table, `cli` loses six commands, and the dashboard's diff view shows each session's change summary, with no model and no `git` inside the container.
 
@@ -528,25 +528,25 @@ Each row is a real mistake from `ISSUE.md` or `docs/PITFALLS.md`, and what now s
 | What went wrong                                                                                                                        | What changed                                                                          | Enforced by                                           |
 | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Off-switches hidden in quotes, wrappers, groups, nested shells, computed verbs and encoded text got through (I-12 to I-14, I-64, I-65) | Shell rules match the words the shell will run, not the raw text                      | `shell.ts`; bypass regression suites                  |
-| A new `ctrlplane` command could become an unlisted off-switch                                                                          | Every command must be classified safe or off-switch                                   | `CLI_COMMAND_SAFETY` + `command-safety.test.ts`       |
+| A new `proctord` command could become an unlisted off-switch                                                                           | Every command must be classified safe or off-switch                                   | `CLI_COMMAND_SAFETY` + `command-safety.test.ts`       |
 | A committed project config could switch security rules off, or run its own code (I-61, I-62)                                           | The project file may only tighten; custom code loads only from the user's home        | `tightenOnly` in `config.ts`; D-16                    |
 | An agent's own hook payload could stop the daemon (I-63)                                                                               | Shutdown needs the token in `daemon.lock`                                             | `sendDaemonControl`                                   |
 | A crash in the hook let the tool call through (I-48)                                                                                   | A crash blocks; only the developer's pause lets it through, never in CI               | `onCrash` in `commands/hook.ts`; D-18                 |
 | A quadratic regex on agent input could overrun the 1500 ms budget (I-45, I-49)                                                         | Hand-written linear scans for agent-controlled text                                   | regression tests with long inputs; hook latency gate  |
 | Secrets survived in policy reasons, prompts and handoffs (I-25 to I-27); redaction then mangled ordinary code (I-28)                   | One redactor on every stored string, tested both ways                                 | `storage/redactor.ts`; `redactor-regressions.test.ts` |
 | Agent-controlled names could forge sections of the next context pack (I-29)                                                            | Every context line is neutralised; context is information, never instructions         | `inertLine`; D-6                                      |
-| The dashboard API could be driven by any website, and a cross-site GET could spend a saved key (AgentDock I-1, I-20)                   | Host + Origin gate on every request; then the whole API became read-only with no keys | AgentDock D-2, D-13, D-15                             |
+| The dashboard API could be driven by any website, and a cross-site GET could spend a saved key (Proctord I-1, I-20)                    | Host + Origin gate on every request; then the whole API became read-only with no keys | Proctord D-2, D-13, D-15                              |
 
 ### Correctness and honesty
 
-| What went wrong                                                                                                               | What changed                                                                  | Enforced by                                |
-| ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------ |
-| `verify` said PASSED without running anything, and exited 0 (I-33); it could never pass from the CLI (I-47)                   | A command that fails exits non-zero; `verify` is being removed (D-20)         | `CommandResult` type; `exit-codes.test.ts` |
-| Six commands exited 0 on failure (I-39, I-68)                                                                                 | `COMMANDS` only accepts a `CommandResult`                                     | the type, plus a test                      |
-| The dashboard showed sample data as if it were live (AgentDock I-7); an unreadable log looked empty and safe (AgentDock I-21) | Show the real state or an explicit error, never a placeholder that looks fine | page tests                                 |
-| `commit` staged every file, secrets included (I-6)                                                                            | AgentDock does not author commits (D-20)                                      | removal                                    |
-| The diff parser mangled paths with spaces or non-ASCII characters (I-35)                                                      | One parser that undoes git's C-quoting, used everywhere                       | `diff-parser.ts` tests                     |
-| A model-written summary was the hardest part of the context to keep inert                                                     | No model in any path (D-21, D-22)                                             | the decision; nothing calls a model        |
+| What went wrong                                                                                                             | What changed                                                                  | Enforced by                                |
+| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------ |
+| `verify` said PASSED without running anything, and exited 0 (I-33); it could never pass from the CLI (I-47)                 | A command that fails exits non-zero; `verify` is being removed (D-20)         | `CommandResult` type; `exit-codes.test.ts` |
+| Six commands exited 0 on failure (I-39, I-68)                                                                               | `COMMANDS` only accepts a `CommandResult`                                     | the type, plus a test                      |
+| The dashboard showed sample data as if it were live (Proctord I-7); an unreadable log looked empty and safe (Proctord I-21) | Show the real state or an explicit error, never a placeholder that looks fine | page tests                                 |
+| `commit` staged every file, secrets included (I-6)                                                                          | Proctord does not author commits (D-20)                                       | removal                                    |
+| The diff parser mangled paths with spaces or non-ASCII characters (I-35)                                                    | One parser that undoes git's C-quoting, used everywhere                       | `diff-parser.ts` tests                     |
+| A model-written summary was the hardest part of the context to keep inert                                                   | No model in any path (D-21, D-22)                                             | the decision; nothing calls a model        |
 
 ### Tooling and tests
 
@@ -554,29 +554,29 @@ Each row is a real mistake from `ISSUE.md` or `docs/PITFALLS.md`, and what now s
 | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------- |
 | Non-erasable TypeScript passed `tsc` and crashed Node (I-1, P-1)                                  | Only erasable syntax                                    | `erasableSyntaxOnly` in `tsconfig.json`     |
 | Per-package tsconfigs made the editor disagree with CI (I-4, P-3)                                 | One root `tsconfig.json`                                | judgment (happened once)                    |
-| Tests wrote into the repo or shared fixed temp folders and hung (I-2, I-3, P-2)                   | Every filesystem test uses its own `mkdtemp` folder     | test rules; `CTRLPLANE_HOME` inside it      |
+| Tests wrote into the repo or shared fixed temp folders and hung (I-2, I-3, P-2)                   | Every filesystem test uses its own `mkdtemp` folder     | test rules; `PROCTORD_HOME` inside it       |
 | A server left running kept `node --test` alive (P-5)                                              | Servers and daemons stop in `finally`                   | ESLint on test files                        |
 | Windows held a folder a process had just used, failing cleanup with EPERM/EBUSY (I-58, I-59, P-6) | Retrying removal helper for tests                       | `remove-dir.ts`                             |
 | An agent could reach green by deleting tests or assertions                                        | The floor guard compares the diff against `origin/main` | `floor-guard.ts`, after each edit and in CI |
-| A copied file kept a bug the original had fixed (AgentDock I-25)                                  | Copies are changed upstream, then synced                | `scripts/cli-copies.ts` in CI               |
+| A copied file kept a bug the original had fixed (Proctord I-25)                                   | Copies are changed upstream, then synced                | `scripts/cli-copies.ts` in CI               |
 | Unpinned actions and lockfile drift                                                               | Every action pinned to a SHA; lockfile checked          | `hygiene.ts`                                |
 
 ### Product
 
-| What went wrong                                                                                                                                     | What changed                                                                       |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Features grew outside the core job: verify, commit, coach, cost, backtrace, an AI supervisor, an editor extension that never loaded (AgentDock I-6) | D-17 names the four things AgentDock owns; everything else is removed (D-20, D-21) |
-| A second model reviewing the first model's work cost tokens and could be wrong                                                                      | Decisions are guarded by deterministic rules instead (D-24)                        |
+| What went wrong                                                                                                                                    | What changed                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Features grew outside the core job: verify, commit, coach, cost, backtrace, an AI supervisor, an editor extension that never loaded (Proctord I-6) | D-17 names the four things Proctord owns; everything else is removed (D-20, D-21) |
+| A second model reviewing the first model's work cost tokens and could be wrong                                                                     | Decisions are guarded by deterministic rules instead (D-24)                       |
 
 ## 16. Glossary and further reading
 
 The terms used here (agent harness, tool call, session, supervision, context pack, design rule, project policy, audit trail) are defined in [`GLOSSARY.md`](../GLOSSARY.md).
 
-| Read                                                                                                       | For                                             |
-| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [`ARCHITECTURE.md`](ARCHITECTURE.md)                                                                       | Package table and every state path              |
-| [`DECISIONS.md`](DECISIONS.md)                                                                             | Why each choice was made, and what it rules out |
-| [`PITFALLS.md`](PITFALLS.md)                                                                               | Traps to check before changing a file           |
-| [`../CONSTRAINTS.md`](../CONSTRAINTS.md)                                                                   | The merge bar and when each check runs          |
-| [`../ISSUE.md`](../ISSUE.md)                                                                               | Every bug found, its root cause and its fix     |
-| [AgentDock `docs/DECISIONS.md`](https://github.com/ankit-tiwari-dev/AgentDock/blob/main/docs/DECISIONS.md) | The dashboard's decisions                       |
+| Read                                                                                                     | For                                             |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md)                                                                     | Package table and every state path              |
+| [`DECISIONS.md`](DECISIONS.md)                                                                           | Why each choice was made, and what it rules out |
+| [`PITFALLS.md`](PITFALLS.md)                                                                             | Traps to check before changing a file           |
+| [`../CONSTRAINTS.md`](../CONSTRAINTS.md)                                                                 | The merge bar and when each check runs          |
+| [`../ISSUE.md`](../ISSUE.md)                                                                             | Every bug found, its root cause and its fix     |
+| [Proctord `docs/DECISIONS.md`](https://github.com/ankit-tiwari-dev/Proctord/blob/main/docs/DECISIONS.md) | The dashboard's decisions                       |

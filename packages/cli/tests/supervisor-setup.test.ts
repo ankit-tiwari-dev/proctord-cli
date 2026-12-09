@@ -9,7 +9,7 @@ import { handleSupervisorCommand } from "../src/commands/supervisor.ts";
 import { runHook } from "../src/commands/hook.ts";
 
 function home(): string {
-  return mkdtempSync(join(tmpdir(), "ctrlplane-supervisor-cmd-"));
+  return mkdtempSync(join(tmpdir(), "proctord-supervisor-cmd-"));
 }
 
 test("supervisor setup saves the harness, the default model and per-checkpoint overrides in the user's home", async () => {
@@ -101,29 +101,29 @@ test("supervisor status --check makes one call and reports its result", async ()
 test("regression: an agent cannot choose or switch off its own Supervisor, but can read its status", () => {
   const engine = new PolicyEngine();
   for (const command of [
-    "ctrlplane supervisor setup --harness claude --model haiku",
-    "ctrlplane supervisor setup --off",
-    "ctrlplane supervisor off",
-    `node -e "require('child_process').execSync('ctrlplane supervisor off')"`,
+    "proctord supervisor setup --harness claude --model haiku",
+    "proctord supervisor setup --off",
+    "proctord supervisor off",
+    `node -e "require('child_process').execSync('proctord supervisor off')"`,
   ]) {
     const res = engine.evaluate({ event: "PreToolUse", toolName: "Bash", toolInput: { command }, projectRoot: "/p" });
     assert.equal(res.decision, "DENY", command);
   }
-  assert.equal(isSupervisorOffSwitch("ctrlplane supervisor status"), false);
+  assert.equal(isSupervisorOffSwitch("proctord supervisor status"), false);
 });
 
 const PROMPT = JSON.stringify({ hook_event_name: "UserPromptSubmit", prompt: "add a page", session_id: "s1" });
 
 /** Runs `fn` outside CI mode: in CI a hook with no daemon fails closed, which would hide what these tests check. */
 async function local<T>(fn: () => Promise<T>): Promise<T> {
-  const prev = { ci: process.env.CI, mode: process.env.CTRLPLANE_MODE };
+  const prev = { ci: process.env.CI, mode: process.env.PROCTORD_MODE };
   delete process.env.CI;
-  delete process.env.CTRLPLANE_MODE;
+  delete process.env.PROCTORD_MODE;
   try {
     return await fn();
   } finally {
     if (prev.ci !== undefined) process.env.CI = prev.ci;
-    if (prev.mode !== undefined) process.env.CTRLPLANE_MODE = prev.mode;
+    if (prev.mode !== undefined) process.env.PROCTORD_MODE = prev.mode;
   }
 }
 
@@ -132,13 +132,13 @@ test("the first prompt in Claude Code is held with setup instructions until a Su
     runHook("UserPromptSubmit", PROMPT, {
       agent: "claude",
       timeoutMs: 300,
-      setupGate: () => "AgentDock Supervisor isn't set up yet.",
+      setupGate: () => "Proctord Supervisor isn't set up yet.",
     }),
   );
   assert.equal(held.exitCode, 0);
   assert.deepEqual(JSON.parse(held.stdout ?? "{}"), {
     decision: "block",
-    reason: "[ctrlplane] AgentDock Supervisor isn't set up yet.",
+    reason: "[proctord] Proctord Supervisor isn't set up yet.",
   });
 
   const passed = await local(() =>
@@ -158,8 +158,8 @@ test("the first prompt in Claude Code is held with setup instructions until a Su
 
 test("regression: inside a Supervisor call (live nonce) every tool call is denied; without the nonce file the variable does nothing", async () => {
   const dir = home();
-  const saved = { home: process.env.CTRLPLANE_HOME, call: process.env[SUPERVISOR_CALL_ENV] };
-  process.env.CTRLPLANE_HOME = dir;
+  const saved = { home: process.env.PROCTORD_HOME, call: process.env[SUPERVISOR_CALL_ENV] };
+  process.env.PROCTORD_HOME = dir;
   const call = JSON.stringify({ tool_name: "Bash", tool_input: { command: "ls" } });
   try {
     const nonce = createNonce(60_000, dir);
@@ -179,8 +179,8 @@ test("regression: inside a Supervisor call (live nonce) every tool call is denie
     );
     assert.equal(destructive.exitCode, 2, "and still denies a destructive command");
   } finally {
-    if (saved.home === undefined) delete process.env.CTRLPLANE_HOME;
-    else process.env.CTRLPLANE_HOME = saved.home;
+    if (saved.home === undefined) delete process.env.PROCTORD_HOME;
+    else process.env.PROCTORD_HOME = saved.home;
     if (saved.call === undefined) delete process.env[SUPERVISOR_CALL_ENV];
     else process.env[SUPERVISOR_CALL_ENV] = saved.call;
     rmSync(dir, { recursive: true, force: true });

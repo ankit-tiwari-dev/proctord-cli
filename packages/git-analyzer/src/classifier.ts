@@ -1,5 +1,5 @@
 export type FileClassification =
-  "TEST_FILE" | "CTRLPLANE_FILE" | "AGENT_SETTINGS_FILE" | "CONFIG_FILE" | "SENSITIVE_FILE" | "SOURCE_FILE";
+  "TEST_FILE" | "PROCTORD_FILE" | "AGENT_SETTINGS_FILE" | "CONFIG_FILE" | "SENSITIVE_FILE" | "SOURCE_FILE";
 
 export function isAgentSettingsFile(filePath: string): boolean {
   const normalized = filePath.replace(/\\/g, "/").toLowerCase();
@@ -35,9 +35,9 @@ export function isTestFile(filePath: string): boolean {
   );
 }
 
-export function isCtrlplaneFile(filePath: string): boolean {
+export function isProctordFile(filePath: string): boolean {
   const normalized = filePath.replace(/\\/g, "/");
-  return normalized.startsWith(".ctrlplane/") || normalized.includes("/.ctrlplane/");
+  return normalized.startsWith(".proctord/") || normalized.includes("/.proctord/");
 }
 
 export function isSensitiveFile(filePath: string): boolean {
@@ -74,7 +74,7 @@ export function isConfigFile(filePath: string): boolean {
 }
 
 export function classifyFile(filePath: string): FileClassification {
-  if (isCtrlplaneFile(filePath)) return "CTRLPLANE_FILE";
+  if (isProctordFile(filePath)) return "PROCTORD_FILE";
   if (isAgentSettingsFile(filePath)) return "AGENT_SETTINGS_FILE";
   if (isSensitiveFile(filePath)) return "SENSITIVE_FILE";
   if (isTestFile(filePath)) return "TEST_FILE";

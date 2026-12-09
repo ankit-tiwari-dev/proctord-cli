@@ -1,4 +1,4 @@
-import { ctrlplaneHome } from "../../core/src/index.ts";
+import { proctordHome } from "../../core/src/index.ts";
 import { runApiSupervisor, type FetchLike } from "./api.ts";
 import { readCredential } from "./credentials.ts";
 import type { SupervisorProfile } from "./profile.ts";
@@ -21,9 +21,9 @@ export function describeKeySource(profile: SupervisorProfile, options: BackendOp
     return `the ${api.keyEnv} environment variable (${(options.env ?? process.env)[api.keyEnv] ? "set" : "not set"})`;
   let saved: boolean;
   try {
-    saved = readCredential(api.provider, options.home ?? ctrlplaneHome()) !== null;
+    saved = readCredential(api.provider, options.home ?? proctordHome()) !== null;
   } catch {
-    return "credentials.json (unreadable: run `ctrlplane supervisor setup` again)";
+    return "credentials.json (unreadable: run `proctord supervisor setup` again)";
   }
   if (saved) return "credentials.json (saved)";
   return api.provider === "openai-compatible" ? "none (the server needs no key)" : "credentials.json (missing)";
@@ -37,7 +37,7 @@ export function supervisorFor(
   profile: SupervisorProfile,
   options: BackendOptions = {},
 ): { call: SupervisorCall } | { problem: string } {
-  const home = options.home ?? ctrlplaneHome(options.env);
+  const home = options.home ?? proctordHome(options.env);
   if (profile.backend === "claude-cli") {
     return { call: (request) => runSupervisor(request, { home, env: options.env, ...options.runner }) };
   }
@@ -53,7 +53,7 @@ export function supervisorFor(
     return {
       problem: api.keyEnv
         ? `${api.keyEnv} is not set in this environment`
-        : "no API key is saved; run `ctrlplane supervisor setup`",
+        : "no API key is saved; run `proctord supervisor setup`",
     };
   return {
     call: (request) =>

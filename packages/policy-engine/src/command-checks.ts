@@ -13,7 +13,7 @@ import {
 } from "./shell.ts";
 import { normalizeFsPath, toProjectPath, trimTrailing } from "./glob.ts";
 import { isSensitiveFile } from "../../git-analyzer/src/index.ts";
-import { ctrlplaneHome as userStateDir } from "../../core/src/index.ts";
+import { proctordHome as userStateDir } from "../../core/src/index.ts";
 
 /** Words of the command that actually runs (wrappers peeled, program normalised), bash reading. */
 export function argv(sub: string): string[] {
@@ -245,10 +245,10 @@ export function setsHooksPath(sub: string): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// Stopping the AgentDock daemon
+// Stopping the Proctord daemon
 
 /** Text that names the daemon or its lock file. */
-const DAEMON_MARK = /daemon-run|ctrlplane|daemon\.lock/i;
+const DAEMON_MARK = /daemon-run|proctord|daemon\.lock/i;
 const NODE_NAME = /^\^?node(?:js)?(?:\.exe)?\*?\$?$/i;
 const NODE_IN_GET_PROCESS = /\b(?:get-process|gps)\b[^|;]*\bnode(?:js)?\b/i;
 
@@ -320,7 +320,7 @@ function killStage(words: string[]): KillStage | null {
 }
 
 /**
- * Whether the command stops the AgentDock daemon: `"daemon"` when it targets the daemon itself (by its
+ * Whether the command stops the Proctord daemon: `"daemon"` when it targets the daemon itself (by its
  * `daemon-run` command line, its lock file or its PID), `"every-node"` when it kills every Node process and so
  * the daemon too, null otherwise. `daemonPid` is read only when a literal PID needs checking.
  */
@@ -648,13 +648,13 @@ export function shellAssignment(sub: string): { name: string; value: string } | 
   return m ? { name: m[1], value: m[2] } : null;
 }
 
-/** Where user-level supervisor config lives (`CTRLPLANE_HOME`, default `~/.ctrlplane`), forward slashes. */
-export function ctrlplaneHome(): string {
+/** Where user-level supervisor config lives (`PROCTORD_HOME`, default `~/.proctord`), forward slashes. */
+export function proctordHome(): string {
   let dir: string;
   try {
     dir = userStateDir();
   } catch {
-    // A relative CTRLPLANE_HOME is never read, so the default folder is the one left to protect.
+    // A relative PROCTORD_HOME is never read, so the default folder is the one left to protect.
     dir = userStateDir({});
   }
   return dir.replace(/\\/g, "/").replace(/\/+$/, "");
@@ -664,7 +664,7 @@ const VAR_REF =
   /\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$env:([A-Za-z_][A-Za-z0-9_]*)|\$([A-Za-z_][A-Za-z0-9_]*)|%([A-Za-z_][A-Za-z0-9_]*)%/gi;
 
 /**
- * Turns a shell path word into the form rules compare: known variables expanded (`$CTRLPLANE_HOME`,
+ * Turns a shell path word into the form rules compare: known variables expanded (`$PROCTORD_HOME`,
  * `$HOME`, `~`, `$PWD`, `$(pwd)` and variables assigned earlier in the same command), git-bash
  * `/c/x` read as `C:/x`, joined to the current `cd` directory, NTFS suffixes removed, and finally
  * project-relative when inside the project.
@@ -682,7 +682,7 @@ export function resolveShellPath(
     .replace(VAR_REF, (m, a?: string, b?: string, c?: string, d?: string) => {
       const name = (a ?? b ?? c ?? d) as string;
       const upper = name.toUpperCase();
-      if (upper === "CTRLPLANE_HOME") return ctrlplaneHome();
+      if (upper === "PROCTORD_HOME") return proctordHome();
       if (upper === "HOME" || upper === "USERPROFILE") return home;
       if (upper === "PWD") return here;
       return vars.get(name) ?? m;
@@ -785,14 +785,14 @@ export function expandBraces(word: string): string[] {
 
 /**
  * True when a glob path could expand to a protected sample or to anything inside one, compared
- * segment by segment, because the shell expands `.ctrl?lane/x` to `.ctrlplane/x` before it runs.
+ * segment by segment, because the shell expands `.proct?rd/x` to `.proctord/x` before it runs.
  */
 function globMayReach(path: string, samples: string[]): boolean {
   if (!hasGlob(path)) return false;
   const segs = path.split("/").map((seg) => shellGlobRegExp(seg));
   return samples.some((sample) => {
     const want = sample.split("/");
-    // A relative sample is protected at any depth, as the literal check's unanchored globs are (`sub/.ctrl*`).
+    // A relative sample is protected at any depth, as the literal check's unanchored globs are (`sub/.proc*`).
     const lastStart = /^(?:\/|[a-zA-Z]:)/.test(sample) ? 0 : segs.length - want.length;
     for (let k = 0; k <= lastStart; k++) if (want.every((seg, i) => segs[k + i].test(seg))) return true;
     return false;

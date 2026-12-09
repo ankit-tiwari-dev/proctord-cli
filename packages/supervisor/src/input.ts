@@ -28,7 +28,7 @@ function cutBytes(text: string, max: number): string {
 }
 
 /**
- * Everything the Supervisor sees is built here, from data AgentDock chose: it has no tools, so it reads nothing
+ * Everything the Supervisor sees is built here, from data Proctord chose: it has no tools, so it reads nothing
  * else. Each section is redacted before it is measured, so the caps apply to exactly what is sent.
  */
 export function buildInput(sections: readonly InputSection[], maxTotal = MAX_INPUT_BYTES): SupervisorInput {

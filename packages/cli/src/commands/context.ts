@@ -1,4 +1,4 @@
-// The `ctrlplane context`, `handoff`, `memory` and `capabilities` commands.
+// The `proctord context`, `handoff`, `memory` and `capabilities` commands.
 import { existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import {
@@ -11,7 +11,7 @@ import {
 import { buildProjectEngine } from "../../../policy-engine/src/index.ts";
 import { StorageEngine } from "../../../storage/src/index.ts";
 import type { CommandResult } from "../lib/result.ts";
-import { auditDbPath, ctrlplaneDir } from "../../../core/src/index.ts";
+import { auditDbPath, proctordDir } from "../../../core/src/index.ts";
 
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(name);
@@ -19,7 +19,7 @@ function flag(args: string[], name: string): string | undefined {
 }
 
 function withStorage<T>(root: string, fn: (s: StorageEngine) => T): T {
-  const dir = ctrlplaneDir(root);
+  const dir = proctordDir(root);
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   const storage = new StorageEngine(auditDbPath(root));
   try {
@@ -73,7 +73,7 @@ export function handleMemoryCommand(
   projectPath = process.cwd(),
 ): CommandResult {
   const root = resolve(projectPath);
-  const usage = 'Usage: ctrlplane memory add "<note>" [--tags a,b] [--pin] | search "<words>" | list | rm <id>';
+  const usage = 'Usage: proctord memory add "<note>" [--tags a,b] [--pin] | search "<words>" | list | rm <id>';
   return withStorage(root, (s) => {
     if (sub === "add") {
       const text = args

@@ -41,7 +41,7 @@ function sendIPCMessage(endpoint: IPCEndpoint, payload: object): Promise<HookVer
 }
 
 test("SupervisorDaemon starts, serves IPC, and enforces policy", async () => {
-  const testProjectDir = mkdtempSync(join(tmpdir(), "ctrlplane-daemon-"));
+  const testProjectDir = mkdtempSync(join(tmpdir(), "proctord-daemon-"));
   const daemon = new SupervisorDaemon({
     projectPath: testProjectDir,
     dbPath: ":memory:",

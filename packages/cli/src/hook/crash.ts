@@ -3,15 +3,15 @@ import { existsSync } from "node:fs";
 import { isAbsolute, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AgentHookPayload, AgentType, AuditEvent } from "../../../core/src/index.ts";
-import { DEFAULT_SESSION_ID, auditDbPath, ctrlplaneDir } from "../../../core/src/index.ts";
+import { DEFAULT_SESSION_ID, auditDbPath, proctordDir } from "../../../core/src/index.ts";
 import { redactObject, redactSecrets } from "../../../storage/src/redactor.ts";
 
 // What the hook does when it crashes (D-18): only the developer can get past it, by pausing.
 
-export const CRASH_HINT = "Run 'ctrlplane pause' in your terminal to temporarily bypass, or report this bug.";
+export const CRASH_HINT = "Run 'proctord pause' in your terminal to temporarily bypass, or report this bug.";
 export const CRASH_RULE_ID = "CRASH-WHILE-PAUSED";
 
-const AGENTDOCK_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+const PROCTORD_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 
 export interface CrashContext {
   payload: AgentHookPayload | undefined;
@@ -50,8 +50,8 @@ export function safeMessage(error: unknown, deps: Pick<CrashDeps, "redactSecrets
   }
 }
 
-/** Stack frames inside AgentDock only, as paths relative to it: nothing from the project, the home folder or a command. */
-export function agentdockFrames(error: unknown, root = AGENTDOCK_ROOT): string[] {
+/** Stack frames inside Proctord only, as paths relative to it: nothing from the project, the home folder or a command. */
+export function proctordFrames(error: unknown, root = PROCTORD_ROOT): string[] {
   const stack = error instanceof Error && typeof error.stack === "string" ? error.stack : "";
   const frames: string[] = [];
   for (const line of stack.split("\n")) {
@@ -103,7 +103,7 @@ export async function recordCrashWhilePaused(
   let reason: string;
   try {
     const redacted = deps.redactObject(input ?? null);
-    const frames = agentdockFrames(ctx.error).map((f) => deps.redactSecrets(f).sanitized);
+    const frames = proctordFrames(ctx.error).map((f) => deps.redactSecrets(f).sanitized);
     toolInput = redacted && typeof redacted === "object" ? (redacted as Record<string, unknown>) : { value: redacted };
     reason = [`Hook crashed while supervision was paused. ${safeMessage(ctx.error, deps)}`, ...frames].join("\n");
   } catch {
@@ -129,7 +129,7 @@ export async function recordCrashWhilePaused(
   } catch {
     return {
       recorded: false,
-      stderr: `[ctrlplane warning] could not record the crash: tool=${toolName ?? "unknown"} bytes=${print.bytes} sha256=${print.sha256} error=${type}`,
+      stderr: `[proctord warning] could not record the crash: tool=${toolName ?? "unknown"} bytes=${print.bytes} sha256=${print.sha256} error=${type}`,
     };
   }
 }
@@ -139,7 +139,7 @@ async function writeCrashRow(
   session: { id: string; agent: string },
   row: CrashRow,
 ): Promise<void> {
-  if (!existsSync(ctrlplaneDir(projectRoot))) throw new Error("not a ctrlplane project");
+  if (!existsSync(proctordDir(projectRoot))) throw new Error("not a proctord project");
   const [{ StorageEngine }, { auditEventId }] = await Promise.all([
     import("../../../storage/src/index.ts"),
     import("../../../daemon/src/audit-record.ts"),

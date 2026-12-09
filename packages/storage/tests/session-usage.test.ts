@@ -22,7 +22,7 @@ function usage(model: string, n: number, extra: Partial<ModelUsage> = {}): Model
 }
 
 function withStore(run: (store: StorageEngine, dbPath: string) => void): void {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-usage-"));
+  const dir = mkdtempSync(join(tmpdir(), "proctord-usage-"));
   const dbPath = join(dir, "audit.db");
   const store = new StorageEngine(dbPath);
   try {
@@ -97,7 +97,7 @@ test("deleting a session deletes its usage rows", () => {
 });
 
 test("an existing audit.db without the table gains it on open, keeps every event, and a second open changes nothing", () => {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-usage-old-"));
+  const dir = mkdtempSync(join(tmpdir(), "proctord-usage-old-"));
   const dbPath = join(dir, "audit.db");
   try {
     const first = new StorageEngine(dbPath);

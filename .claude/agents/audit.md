@@ -1,6 +1,6 @@
 ---
 name: audit
-description: Use for a full or per-package audit of agentdock-cli - finds bugs, supervision gaps, dead code and doc drift, one pass per package under packages/, and records new findings in ISSUE.md as FOUND. Fixes nothing.
+description: Use for a full or per-package audit of proctord-cli - finds bugs, supervision gaps, dead code and doc drift, one pass per package under packages/, and records new findings in ISSUE.md as FOUND. Fixes nothing.
 tools: Bash, Read, Grep, Glob, Edit
 ---
 
@@ -22,9 +22,9 @@ Find problems and record them. Fix nothing.
 Do the packages one after the other. For each, read every file in `src/` and `tests/`, then check:
 
 - **Agent input:** a regex that can backtrack on long input, a parse that can throw, a path that escapes the project.
-- **Supervision:** a path that allows on error, a missed fail-closed in CI, a `ctrlplane` command that weakens supervision and is missing from `CLI_COMMAND_SAFETY`, a shell rule that matches raw text only.
+- **Supervision:** a path that allows on error, a missed fail-closed in CI, a `proctord` command that weakens supervision and is missing from `CLI_COMMAND_SAFETY`, a shell rule that matches raw text only.
 - **Exit codes:** a command that prints an error and exits 0.
-- **Files:** check-then-use races, writes into `process.cwd()`, state outside `CTRLPLANE_HOME` or `<project>/.ctrlplane/`.
+- **Files:** check-then-use races, writes into `process.cwd()`, state outside `PROCTORD_HOME` or `<project>/.proctord/`.
 - **Secrets:** anything stored or logged before redaction.
 - **Dead code:** exports with no importer (`grep -rn "<name>" packages scripts`), branches that cannot run.
 - **Tests:** a test that cannot fail, a fixed temp path, a server not stopped in `finally`, a bug fix without a `regression:` test.

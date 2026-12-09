@@ -1,12 +1,12 @@
 import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { ctrlplaneDir, daemonLockPath } from "../../core/src/index.ts";
+import { proctordDir, daemonLockPath } from "../../core/src/index.ts";
 
-/** Nearest directory at or above `start` that contains `.ctrlplane/`. */
+/** Nearest directory at or above `start` that contains `.proctord/`. */
 export function findProjectRoot(start: string): string | null {
   let dir = resolve(start);
   for (let i = 0; i < 64; i++) {
-    if (existsSync(ctrlplaneDir(dir))) return dir;
+    if (existsSync(proctordDir(dir))) return dir;
     const parent = dirname(dir);
     if (parent === dir) return null;
     dir = parent;

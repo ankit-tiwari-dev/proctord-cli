@@ -122,7 +122,7 @@ export async function superviseUserPrompt(
     // Unsaved, a reply to these questions or this draft would be read as a new prompt; send the prompt on instead.
     if (step.outcome.kind === "block" && step.state.pending)
       return {
-        systemMessage: `[ctrlplane] The Supervisor's refinement could not be saved (${(err as Error).message}), so your prompt went to the agent as you wrote it.`,
+        systemMessage: `[proctord] The Supervisor's refinement could not be saved (${(err as Error).message}), so your prompt went to the agent as you wrote it.`,
       };
   }
 
@@ -167,7 +167,7 @@ export async function supervisePreToolUse(
     if (!step.answers) return {};
     return {
       allow: {
-        reason: "[ctrlplane] Answered by the Supervisor from the written decisions.",
+        reason: "[proctord] Answered by the Supervisor from the written decisions.",
         updatedInput: { ...toolInput, answers: step.answers },
       },
       systemMessage: step.note,
@@ -207,8 +207,8 @@ export async function supervisePreToolUse(
   const why = step.reason ? `: ${step.reason}` : "";
   if (step.decision === "ALLOW")
     return {
-      allow: { reason: `[ctrlplane] The Supervisor approved this${why}` },
-      systemMessage: `[ctrlplane] The Supervisor approved ${verdict.askRuleIds?.join(", ")} for you${why}`,
+      allow: { reason: `[proctord] The Supervisor approved this${why}` },
+      systemMessage: `[proctord] The Supervisor approved ${verdict.askRuleIds?.join(", ")} for you${why}`,
     };
   if (step.decision === "DENY") return { deny: `The Supervisor refused this call${why}` };
   if (step.verdict === "ASK") return { askNote: `The Supervisor left this to you${why}` };
@@ -280,7 +280,7 @@ export async function superviseStop(
   // No changes since the session began, or none since the last check: nothing to verify, no model call.
   if (!work || (!work.diff && !work.newFiles.length) || work.hash === stop.verifiedHash) return {};
   if ("problem" in supervisor)
-    return { systemMessage: `[ctrlplane] The Supervisor could not check this turn (${supervisor.problem}).` };
+    return { systemMessage: `[proctord] The Supervisor could not check this turn (${supervisor.problem}).` };
 
   const step = await verifyTurn({
     work,
@@ -293,7 +293,7 @@ export async function superviseStop(
   });
   recordRefinement(projectRoot, sessionId, step);
   if ("failed" in step)
-    return { systemMessage: `[ctrlplane] The Supervisor could not check this turn (${step.failed}).` };
+    return { systemMessage: `[proctord] The Supervisor could not check this turn (${step.failed}).` };
 
   if (step.verdict === "drifted" && canBlock && save({ ...stop, blocks: stop.blocks + 1, verifiedHash: work.hash }))
     return { block: driftMessage(step.issues) };

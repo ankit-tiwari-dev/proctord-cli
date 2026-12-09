@@ -21,7 +21,7 @@ export interface Choice {
   value: string;
 }
 
-/** The questions `ctrlplane supervisor setup` asks; a test answers them from a script. */
+/** The questions `proctord supervisor setup` asks; a test answers them from a script. */
 export interface SetupIO {
   choose: (question: string, choices: Choice[]) => Promise<string>;
   ask: (question: string) => Promise<string>;

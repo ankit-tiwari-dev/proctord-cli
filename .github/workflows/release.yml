@@ -45,7 +45,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           mkdir dist
-          git archive --format=tar.gz --prefix="agentdock-cli-${TAG}/" -o "dist/agentdock-cli-${TAG}.tar.gz" HEAD
+          git archive --format=tar.gz --prefix="proctord-cli-${TAG}/" -o "dist/proctord-cli-${TAG}.tar.gz" HEAD
           (cd dist && sha256sum ./*.tar.gz > SHA256SUMS)
           cat dist/SHA256SUMS
       - name: Attest the archive's build provenance
@@ -57,3 +57,32 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: gh release create "$TAG" dist/* --verify-tag --generate-notes --title "$TAG"
+
+  npm:
+    name: publish to npm
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # npm trusted publishing: npm checks this workflow's OIDC identity, so no npm token is stored anywhere (D-31).
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: npm 11.5.1 or later (trusted publishing needs it)
+        run: |
+          if [ "$(printf '%s\n%s\n' 11.5.1 "$(npm --version)" | sort -V | head -n1)" != "11.5.1" ]; then
+            npm install -g npm@11.5.1
+          fi
+          npm --version
+      - run: npm ci
+      - name: Install the packed tarball and run it
+        run: node scripts/install-smoke.ts
+      - name: Publish with provenance
+        run: npm publish --access public

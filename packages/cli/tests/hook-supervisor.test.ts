@@ -41,7 +41,7 @@ function json(out: { stdout?: string }): Record<string, unknown> {
 }
 
 test("a Supervisor block stops the prompt and shows its message; the agent never gets the prompt", async () => {
-  const dir = temp("ctrlplane-hook-sup-");
+  const dir = temp("proctord-hook-sup-");
   try {
     const out = await runHook("UserPromptSubmit", prompt(dir, "add export"), {
       cwd: dir,
@@ -49,14 +49,14 @@ test("a Supervisor block stops the prompt and shows its message; the agent never
       supervise: async () => ({ block: "1. Which formats?" }),
     });
     assert.equal(out.exitCode, 0);
-    assert.deepEqual(json(out), { decision: "block", reason: "[ctrlplane] 1. Which formats?" });
+    assert.deepEqual(json(out), { decision: "block", reason: "[proctord] 1. Which formats?" });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
 test("Supervisor context joins the session context, and its note goes to the developer", async () => {
-  const dir = temp("ctrlplane-hook-sup-");
+  const dir = temp("proctord-hook-sup-");
   try {
     const out = await runHook("UserPromptSubmit", prompt(dir, "go"), {
       cwd: dir,
@@ -74,7 +74,7 @@ test("Supervisor context joins the session context, and its note goes to the dev
 });
 
 test("a Supervisor that throws lets the prompt through with a note; a prompt Layer 1 denies is never sent to it", async () => {
-  const dir = temp("ctrlplane-hook-sup-");
+  const dir = temp("proctord-hook-sup-");
   try {
     const failed = await runHook("UserPromptSubmit", prompt(dir, "x"), {
       cwd: dir,
@@ -96,7 +96,7 @@ test("a Supervisor that throws lets the prompt through with a note; a prompt Lay
       },
     });
     assert.equal(asked, false);
-    assert.deepEqual(json(denied), { decision: "block", reason: "[ctrlplane] rule says no" });
+    assert.deepEqual(json(denied), { decision: "block", reason: "[proctord] rule says no" });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -150,11 +150,11 @@ function payload(dir: string, text: string, agent?: string) {
 }
 
 test("the refiner end to end: questions, a reply, a draft and go, saved per session and audited", async () => {
-  const home = temp("ctrlplane-home-");
-  const root = temp("ctrlplane-project-");
+  const home = temp("proctord-home-");
+  const root = temp("proctord-project-");
   try {
     writeProfile(API_PROFILE, home);
-    mkdirSync(join(root, ".ctrlplane"));
+    mkdirSync(join(root, ".proctord"));
     new StorageEngine(auditDbPath(root)).close();
     const p = provider(
       { kind: "questions", questions: ["CSV or JSON?"], why: "format is open" },
@@ -199,8 +199,8 @@ test("the refiner end to end: questions, a reply, a draft and go, saved per sess
 });
 
 test("no refinement in CI, for another agent, without a profile, or with the Supervisor turned off", async () => {
-  const home = temp("ctrlplane-home-");
-  const root = temp("ctrlplane-project-");
+  const home = temp("proctord-home-");
+  const root = temp("proctord-project-");
   try {
     const p = provider({ kind: "questions", questions: ["?"] });
     const opts = { home, env: {}, fetch: p.fetch };
@@ -244,7 +244,7 @@ const DEPENDENCY_ASK: HookVerdictResponse = {
 };
 
 test("a Supervisor allow, deny or note on a tool call becomes Claude Code's answer; a failure keeps the ask", async () => {
-  const dir = temp("ctrlplane-hook-judge-");
+  const dir = temp("proctord-hook-judge-");
   try {
     const run = (superviseTool: () => Promise<ToolSupervision>) =>
       runHook("PreToolUse", toolCall(dir, "Bash", { command: "npm install zod" }), {
@@ -282,7 +282,7 @@ test("a Supervisor allow, deny or note on a tool call becomes Claude Code's answ
 });
 
 test("regression: an ordinary tool call, and an ask without its rule list, never reach the Supervisor", async () => {
-  const dir = temp("ctrlplane-hook-judge-");
+  const dir = temp("proctord-hook-judge-");
   try {
     let calls = 0;
     const superviseTool = async () => {
@@ -307,8 +307,8 @@ test("regression: an ordinary tool call, and an ask without its rule list, never
 });
 
 test("the judge and the question filter end to end through an API Supervisor", async () => {
-  const home = temp("ctrlplane-home-");
-  const root = temp("ctrlplane-project-");
+  const home = temp("proctord-home-");
+  const root = temp("proctord-project-");
   try {
     writeProfile({ ...API_PROFILE, delegable: ["RULE-ASK-ADD-DEPENDENCY"] }, home);
     const p = rawProvider(
@@ -353,11 +353,11 @@ test("regression: Claude Code waits longer for the tool-call hook than the judge
 });
 
 test("regression: a verdict reused from the cache is audited too", async () => {
-  const home = temp("ctrlplane-home-");
-  const root = temp("ctrlplane-project-");
+  const home = temp("proctord-home-");
+  const root = temp("proctord-project-");
   try {
     writeProfile({ ...API_PROFILE, delegable: ["RULE-ASK-ADD-DEPENDENCY"] }, home);
-    mkdirSync(join(root, ".ctrlplane"));
+    mkdirSync(join(root, ".proctord"));
     new StorageEngine(auditDbPath(root)).close();
     const p = rawProvider({ verdict: "ALLOW", reason: "zod is the validator D-12 names" });
     const opts = { home, env: {}, fetch: p.fetch };

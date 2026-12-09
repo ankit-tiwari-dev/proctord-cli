@@ -37,10 +37,10 @@ const NO_FETCH = {
 };
 
 function project(designRules: unknown[]): string {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-design-"));
-  mkdirSync(join(dir, ".ctrlplane"), { recursive: true });
-  process.env.CTRLPLANE_HOME = join(dir, "user-home");
-  writeFileSync(join(dir, ".ctrlplane", "policies.json"), JSON.stringify({ version: 1, designRules }));
+  const dir = mkdtempSync(join(tmpdir(), "proctord-design-"));
+  mkdirSync(join(dir, ".proctord"), { recursive: true });
+  process.env.PROCTORD_HOME = join(dir, "user-home");
+  writeFileSync(join(dir, ".proctord", "policies.json"), JSON.stringify({ version: 1, designRules }));
   return dir;
 }
 
@@ -149,7 +149,7 @@ test("the committed project file cannot soften a design rule", async () => {
   const dir = project([NO_NPM]);
   try {
     writeFileSync(
-      join(dir, ".ctrlplane", "policies.json"),
+      join(dir, ".proctord", "policies.json"),
       JSON.stringify({ designRules: [NO_NPM], rules: { "DESIGN-no-npm-in-backend": { enabled: false } } }),
     );
     const { engine } = await buildProjectEngine(dir);
@@ -168,7 +168,7 @@ test("the committed project file cannot soften a design rule", async () => {
 test("a design rule id set in two config files is an error", () => {
   const dir = project([NO_NPM]);
   try {
-    writeFileSync(join(dir, ".ctrlplane", "policies.local.json"), JSON.stringify({ designRules: [NO_NPM] }));
+    writeFileSync(join(dir, ".proctord", "policies.local.json"), JSON.stringify({ designRules: [NO_NPM] }));
     assert.throws(() => loadPolicyConfig(dir), /already set in another config file/);
   } finally {
     rmSync(dir, { recursive: true, force: true });

@@ -82,14 +82,14 @@ function git(root: string, args: string[], env?: NodeJS.ProcessEnv): string | nu
 }
 
 const OBJECT_ID = /^[0-9a-f]{40,64}$/;
-const OUTSIDE_STATE = ["--", ".", ":(exclude).ctrlplane"];
+const OUTSIDE_STATE = ["--", ".", ":(exclude).proctord"];
 
 /**
  * A git tree of the whole working tree, uncommitted and untracked files included and ignored files left out, built
  * through a throwaway index so the developer's index and branch are untouched. Undefined outside a repository.
  */
 export function snapshotTree(root: string): string | undefined {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-snapshot-"));
+  const dir = mkdtempSync(join(tmpdir(), "proctord-snapshot-"));
   try {
     const env = { ...process.env, GIT_INDEX_FILE: join(dir, "index") };
     // Starting from HEAD's tree means only changed files are hashed; an unborn branch starts empty.
@@ -262,7 +262,7 @@ export function explanationMessage(
   step: Pick<VerifyStep, "explanation" | "checkByHand">,
   unresolved?: string[],
 ): string {
-  const parts = ["[ctrlplane] Supervisor summary of this turn:", "", step.explanation || "(no explanation given)"];
+  const parts = ["[proctord] Supervisor summary of this turn:", "", step.explanation || "(no explanation given)"];
   if (step.checkByHand.length) parts.push("", "Check by hand:", ...step.checkByHand.map((c) => `- ${c}`));
   if (unresolved?.length)
     parts.push(
