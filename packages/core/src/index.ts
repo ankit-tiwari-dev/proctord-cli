@@ -12,3 +12,4 @@ export * from "./tool-canonicalizer.ts";
 export * from "./hook-payload.ts";
 export * from "./paths.ts";
 export * from "./pause.ts";
+export * from "./module-file.ts";

@@ -1,13 +1,48 @@
 {
   "name": "proctord",
-  "version": "0.3.0",
-  "private": true,
-  "description": "Proctord - AI Development Control Plane Engine and CLI Package",
+  "version": "0.4.0",
+  "description": "Rules and a supervisor for AI coding agents: blocks risky tool calls, asks you before others, and records every call in a local audit log.",
+  "keywords": [
+    "ai",
+    "agents",
+    "claude-code",
+    "codex",
+    "opencode",
+    "guardrails",
+    "policy",
+    "hooks",
+    "audit",
+    "supervisor"
+  ],
+  "homepage": "https://github.com/ankit-tiwari-dev/proctord-cli#readme",
+  "bugs": {
+    "url": "https://github.com/ankit-tiwari-dev/proctord-cli/issues",
+    "email": "proctord.dev@gmail.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ankit-tiwari-dev/proctord-cli.git"
+  },
+  "license": "MIT",
+  "author": "Proctord <proctord.dev@gmail.com>",
   "type": "module",
+  "bin": {
+    "proctord": "dist/cli/src/bin.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.18.0"
+  },
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
+    "build": "node scripts/build.ts",
+    "prepack": "node scripts/build.ts",
     "test": "node --test --test-timeout=60000 packages/*/tests/*.test.ts scripts/tests/*.test.ts",
     "proctord": "node packages/cli/src/bin.ts",
     "typecheck": "tsc -p tsconfig.json",
@@ -33,8 +68,5 @@
     "prettier": "3.10.1",
     "typescript": "5.9.3",
     "typescript-eslint": "8.74.0"
-  },
-  "engines": {
-    "node": ">=22.18.0"
   }
 }

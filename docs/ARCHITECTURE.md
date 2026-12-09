@@ -43,6 +43,8 @@ Dependencies only point downwards. `core` depends on nothing, and `cli` sits on 
 | `supervisor`     | Layer 2 (D-25): the Supervisor profile, the harness-CLI runner and the API backend (`fetch`, no SDK), the nonce guard, `combine()`, answer schemas, redacted inputs, the refiner checkpoint (D-28), the judge and the question filter (D-29), the Stop question check and verifier (D-30) | core, storage                                |
 | `cli`            | The `proctord` command and the hook entry point; `check-design` for CI                                                                                                                                                                                                                    | all of the above                             |
 
+The repo runs the `.ts` sources directly. The npm package `proctord` is one compiled copy of every package's `src` in `dist/<package>/src/` (`scripts/build.ts`, D-31), so the relative imports between packages keep working. A file that names another of its own files at run time uses `moduleFile()` from `core`, which picks `.js` in the build.
+
 ## Where state lives
 
 | Path                                                              | Holds                                                                                                                                                                                 |

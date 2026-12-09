@@ -53,18 +53,27 @@ Without its daemon, Proctord still applies every rule inside the hook. Killing t
 
 ## Quickstart
 
-Requires Node 22.18 or newer (Node 24 recommended). There is no build step, because Node runs the TypeScript sources directly.
+Requires Node 22.18 or newer (Node 24 recommended).
+
+```bash
+npm install -g proctord
+
+# In the project you want supervised:
+proctord init --agent claude   # claude | codex | opencode | all
+proctord start                 # optional daemon: faster hooks, fuller audit trail
+proctord status
+```
+
+`init` creates `.proctord/spec.md` and adds the hooks to the agent's settings without touching your other hooks. The hooks run the installed package by its full path, so after moving or reinstalling it, run `proctord init` again. Each npm version is published from this repo's release workflow with provenance (`docs/DECISIONS.md` → D-31); `npm audit signatures` checks it.
+
+### From source
+
+There is no build step for development: Node runs the TypeScript sources directly.
 
 ```bash
 npm ci
-
-# In the project you want supervised:
-node packages/cli/src/bin.ts init --agent claude   # claude | codex | opencode | all
-node packages/cli/src/bin.ts start                 # optional daemon: faster hooks, fuller audit trail
-node packages/cli/src/bin.ts status
+node packages/cli/src/bin.ts init --agent claude
 ```
-
-`init` creates `.proctord/spec.md` and adds the hooks to the agent's settings without touching your other hooks.
 
 ### From a release
 
@@ -74,7 +83,7 @@ Each [GitHub Release](https://github.com/ankit-tiwari-dev/proctord-cli/releases)
 gh attestation verify proctord-cli-v<version>.tar.gz -R ankit-tiwari-dev/proctord-cli
 ```
 
-Then unpack it and run the `node packages/cli/src/bin.ts` commands above inside the folder. The shipped code has no third-party runtime dependencies, so Node is the whole install (`docs/DECISIONS.md` → D-8).
+Then unpack it and run the `node packages/cli/src/bin.ts` commands from "From source" inside the folder. The shipped code has no third-party runtime dependencies, so Node is the whole install (`docs/DECISIONS.md` → D-8).
 
 ### Everyday commands
 
@@ -208,6 +217,8 @@ make lint        # ESLint + Prettier check
 make hygiene     # repo rules
 make typecheck
 make test
+npm run build                      # the npm package's dist/
+node scripts/install-smoke.ts      # pack, install into a throwaway project, run it
 ```
 
 ### Develop in a dev container

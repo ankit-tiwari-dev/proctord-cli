@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { handleInit } from "./commands/init.ts";
 import { handleStartDaemon, handleStopDaemon, handleStatus, handleRunDaemon } from "./commands/daemon.ts";
 import { handleSpecCommand } from "./commands/spec.ts";
@@ -25,8 +26,13 @@ function print(res: CommandResult): number {
   return res.exitCode;
 }
 
+// The package root sits three folders up both in the repo (packages/cli/src) and in the npm build (dist/cli/src).
+const VERSION = (
+  JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8")) as { version: string }
+).version;
+
 const HELP = `
-AI Development Control Plane (@proctord) v0.3.0
+Proctord v${VERSION}: rules and a supervisor for AI coding agents
 
 USAGE:
   proctord <command> [options]
@@ -121,7 +127,8 @@ export const COMMANDS: Readonly<Record<string, (args: string[]) => CommandResult
 };
 
 export async function runCli(args: string[]): Promise<number> {
-  const command = args[0] || "help";
+  if (args[0] === "--version" || args[0] === "-v") return print(ok(VERSION));
+  const command = args[0] === "--help" || args[0] === "-h" ? "help" : args[0] || "help";
   const handler = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
   if (!handler) return print(failed(`Unknown command '${command}'.\n${HELP}`));
   return print(await handler(args.slice(1)));

@@ -88,6 +88,8 @@ test("regression: init keeps a user's own hook whose command merely mentions 'pr
     for (const ours of [
       'node "C:/x/packages/cli/src/bin.ts" hook PreToolUse',
       "node /opt/proctord/packages/cli/src/bin.ts hook Stop --agent codex",
+      'node "C:/Users/dev/AppData/Roaming/npm/node_modules/proctord/dist/cli/src/bin.js" hook PreToolUse',
+      "node /usr/lib/node_modules/proctord/dist/cli/src/bin.js hook Stop --agent codex",
       "npx proctord hook PreToolUse",
       "npx -y @proctord/cli hook SessionStart",
       "proctord hook PreToolUse",

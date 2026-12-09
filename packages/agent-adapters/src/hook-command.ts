@@ -1,8 +1,8 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { moduleFile } from "../../core/src/module-file.ts";
 
-const CLI_BIN = fileURLToPath(new URL("../../cli/src/bin.ts", import.meta.url)).replace(/\\/g, "/");
+const CLI_BIN = moduleFile(import.meta.url, "../../cli/src/bin.ts").replace(/\\/g, "/");
 
 /**
  * The command agents run for each hook. It points at this checkout's CLI with an absolute path
@@ -17,14 +17,15 @@ export function defaultHookCommand(): string {
 }
 
 /**
- * The exact shapes `init` writes, now and in earlier versions: `node "<...>/cli/src/bin.ts" hook <Event>`,
+ * The exact shapes `init` writes, now and in earlier versions: `node "<...>/cli/src/bin.ts" hook <Event>`
+ * (`bin.js` from the npm build),
  * `[npx [-y]] proctord hook <Event>` or `npx -y @proctord/cli hook <Event>`, optionally `--agent <name>`.
  * Anything else (a user's `~/bin/proctord hook-audit.sh`) belongs to someone else and is left alone.
  * After `node\s+` the path starts with a quote or a non-space: same matches as `node\s+"?[^"]*`, but a long
  * run of spaces can only be split one way, so the check stays linear on it.
  */
 const OUR_HOOK_COMMAND =
-  /^\s*(?:node\s+(?:"[^"]*|[^\s"][^"]*)?[\\/]cli[\\/]src[\\/]bin\.ts"?|(?:npx\s+(?:-y\s+|--yes\s+)?)?(?:@proctord\/cli(?:@[\w.-]+)?|proctord))\s+hook(?:\s+[A-Za-z]+)?(?:\s+--agent\s+[\w-]+)?\s*$/;
+  /^\s*(?:node\s+(?:"[^"]*|[^\s"][^"]*)?[\\/]cli[\\/]src[\\/]bin\.[jt]s"?|(?:npx\s+(?:-y\s+|--yes\s+)?)?(?:@proctord\/cli(?:@[\w.-]+)?|proctord))\s+hook(?:\s+[A-Za-z]+)?(?:\s+--agent\s+[\w-]+)?\s*$/;
 
 /** Recognises hook entries we wrote, including those from earlier versions. */
 export function isProctordCommand(command: unknown): boolean {

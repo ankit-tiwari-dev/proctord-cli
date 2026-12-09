@@ -2,14 +2,13 @@
 import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, unlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { SupervisorDaemon } from "../../../daemon/src/index.ts";
 import { getRunningDaemonLock, isProcessAlive, type DaemonLock } from "../../../daemon/src/lock.ts";
 import { sendDaemonControl } from "../../../agent-adapters/src/hook-client.ts";
-import { proctordDir, daemonLockPath } from "../../../core/src/index.ts";
+import { moduleFile, proctordDir, daemonLockPath } from "../../../core/src/index.ts";
 import { failed, ok, type CommandResult } from "../lib/result.ts";
 
-const BIN_PATH = fileURLToPath(new URL("../bin.ts", import.meta.url));
+const BIN_PATH = moduleFile(import.meta.url, "../bin.ts");
 
 function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
