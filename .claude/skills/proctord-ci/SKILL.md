@@ -17,21 +17,21 @@ make ci > ci.log 2>&1; echo "make ci rc=$?"
 
 ## Each GitHub check and how to reproduce it
 
-| Check (workflow)                                           | What it runs                               | Locally                                                                                                                             |
-| ---------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| lint, format, typecheck, hygiene, workflow lint (`ci.yml`) | `npm ci`, the four gates, then actionlint  | `make ci`, then `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -color` (needs Go)                                       |
-| test (ubuntu/windows/macos, node 22/24) (`ci.yml`)         | `npm ci`, `npm test` on six machines       | `npm test` on yours. See "Six machines" below                                                                                       |
-| dev container (build, make ci, actionlint) (`ci.yml`)      | `make devcontainer-check`                  | Same command, needs Docker. Run it from a normal clone: in a git worktree the `.git` file points outside the mounted folder         |
-| CodeQL (`security.yml`)                                    | Static analysis of the TypeScript          | No local copy. Read the alert on the PR                                                                                             |
-| dependency review (`security.yml`, pull requests only)     | Flags new dependencies with known problems | `git diff origin/main -- package-lock.json` shows what was added                                                                    |
-| known vulnerabilities (OSV) (`security.yml`)               | OSV scan of `package-lock.json`            | `go run github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.0 scan source --config osv-scanner.toml --lockfile package-lock.json` |
-| secret scan (full history) (`security.yml`)                | gitleaks over every commit                 | `go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --redact --no-banner --config .gitleaks.toml .`                              |
+| Check (workflow)                                           | What it runs                                                                           | Locally                                                                                                                             |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| lint, format, typecheck, hygiene, workflow lint (`ci.yml`) | `npm ci`, the four gates, then actionlint                                              | `make ci`, then `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -color` (needs Go)                                       |
+| test (ubuntu/windows/macos, node 22/24) (`ci.yml`)         | `npm ci`, `npm test` on five machines; on Node 24 also `node scripts/install-smoke.ts` | `npm test` on yours. See "Five machines" below                                                                                      |
+| dev container (build, make ci, actionlint) (`ci.yml`)      | `make devcontainer-check`                                                              | Same command, needs Docker. Run it from a normal clone: in a git worktree the `.git` file points outside the mounted folder         |
+| CodeQL (`security.yml`)                                    | Static analysis of the TypeScript                                                      | No local copy. Read the alert on the PR                                                                                             |
+| dependency review (`security.yml`, pull requests only)     | Flags new dependencies with known problems                                             | `git diff origin/main -- package-lock.json` shows what was added                                                                    |
+| known vulnerabilities (OSV) (`security.yml`)               | OSV scan of `package-lock.json`                                                        | `go run github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.0 scan source --config osv-scanner.toml --lockfile package-lock.json` |
+| secret scan (full history) (`security.yml`)                | gitleaks over every commit                                                             | `go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --redact --no-banner --config .gitleaks.toml .`                              |
 
 ## Releases
 
 Pushing a tag `v*` runs `release.yml`: the CI and security workflows again, then a check that the tag equals `v` + the `version` in the root `package.json`, then a source archive with `SHA256SUMS` and a signed build-provenance attestation, published as a GitHub Release. The attestation step needs the job's `id-token: write` and `attestations: write`; only that job has them. Bump the version in the same pull request, never re-push or move an existing tag, and only tag after the owner says yes.
 
-## Six machines, one laptop
+## Five machines, one laptop
 
 The test job runs on Linux, Windows and macOS. A test that passes on your machine can still fail on another one when it depends on:
 
