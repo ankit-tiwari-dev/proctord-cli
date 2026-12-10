@@ -11,26 +11,30 @@ import { commandsPage, rulesPage, writePages } from "../docs-reference.ts";
 test("the rules page lists every built-in rule once, with its default state", () => {
   const page = rulesPage(BUILTIN_RULES);
   for (const rule of BUILTIN_RULES) {
-    assert.equal(page.split(`<br />\`${rule.id}\` |`).length, 2, `${rule.id} should appear exactly once`);
+    assert.equal(page.split(`<code>${rule.id}</code></td>`).length, 2, `${rule.id} should appear exactly once`);
   }
-  assert.match(page, /<br \/>`RULE-BLOCK-AGENT-SELF-TAMPER` \| always-on \| deny \|$/m);
-  assert.match(page, /<br \/>`RULE-GIT-COMMIT-ON-PROTECTED` \| off \| ask \|$/m);
+  assert.match(page, /<code>RULE-BLOCK-AGENT-SELF-TAMPER<\/code><\/td><td>always-on<\/td><td>deny<\/td><\/tr>$/m);
+  assert.match(page, /<code>RULE-GIT-COMMIT-ON-PROTECTED<\/code><\/td><td>off<\/td><td>ask<\/td><\/tr>$/m);
   assert.match(page, /^## Agent behavior$/m);
 });
 
-test("a pipe or a line break in a rule cannot break the table", () => {
+test("regression: rule text with a pipe, a backslash or markup is shown as written", () => {
   const rule: PolicyRule = {
     id: "RULE-X",
     name: "a | b",
-    description: "line one\nline two",
+    description: "runs `printf '\\x41' | sh`\nand <script> & \\| too",
     event: "PreToolUse",
     action: "INSTRUCT",
     message: "m",
   };
   const row = rulesPage([rule])
     .split("\n")
-    .find((line) => line.includes("`RULE-X`"));
-  assert.equal(row, String.raw`| **a \| b.** line one line two<br />${"`RULE-X`"} | enforce | warn |`);
+    .find((line) => line.includes("RULE-X"));
+  assert.equal(
+    row,
+    "<tr><td><strong>a | b.</strong> runs <code>printf '\\x41' | sh</code> and &lt;script&gt; &amp; \\| too" +
+      "<br /><code>RULE-X</code></td><td>enforce</td><td>warn</td></tr>",
+  );
 });
 
 test("the commands page is the CLI's own help text", () => {

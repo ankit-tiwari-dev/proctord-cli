@@ -29,9 +29,25 @@ function heading(category: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** Table cells cannot hold a pipe or a line break. */
-function cell(text: string): string {
-  return text.replace(/\s+/g, " ").replace(/\|/g, "\\|").trim();
+/** Rule text goes into an HTML table: a Markdown table cell cannot hold every character a rule's text may use. */
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** Rule text marks code with backticks; every other character is shown as written. */
+export function inlineHtml(text: string): string {
+  return text
+    .replace(/\s+/g, " ")
+    .trim()
+    .split("`")
+    .map((part, i) => (i % 2 === 1 ? `<code>${escapeHtml(part)}</code>` : escapeHtml(part)))
+    .join("");
+}
+
+function row(rule: PolicyRule): string {
+  const does = DOES[rule.action] ?? rule.action.toLowerCase();
+  const what = `<strong>${inlineHtml(rule.name)}.</strong> ${inlineHtml(rule.description ?? rule.message)}`;
+  return `<tr><td>${what}<br /><code>${escapeHtml(rule.id)}</code></td><td>${state(rule)}</td><td>${does}</td></tr>`;
 }
 
 export function rulesPage(rules: readonly PolicyRule[]): string {
@@ -44,12 +60,12 @@ export function rulesPage(rules: readonly PolicyRule[]): string {
     [
       `## ${heading(category)}`,
       "",
-      "| Rule | Default | Does |",
-      "| ---- | ------- | ---- |",
-      ...list.map(
-        (r) =>
-          `| **${cell(r.name)}.** ${cell(r.description ?? r.message)}<br />\`${r.id}\` | ${state(r)} | ${DOES[r.action] ?? r.action.toLowerCase()} |`,
-      ),
+      "<table>",
+      "<thead><tr><th>Rule</th><th>Default</th><th>Does</th></tr></thead>",
+      "<tbody>",
+      ...list.map(row),
+      "</tbody>",
+      "</table>",
     ].join("\n"),
   );
   return [
