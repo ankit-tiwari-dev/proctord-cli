@@ -406,3 +406,9 @@ One entry per decision: what we chose, why, and what we gave up. Append new entr
 - **Decision:** CI tests on Linux and Windows with Node 22 and 24, and on macOS with Node 24 (`.github/workflows/ci.yml`), which replaces D-9's "Linux, Windows and macOS with Node 22 and 24" for macOS. The install check of D-31 runs inside each Node 24 test job instead of as its own job. No job waits for the lint job, and a macOS job times out after 10 minutes instead of 15.
 - **Why:** GitHub runs few macOS jobs at a time per account, so three macOS jobs per run queued for minutes and sometimes hit the timeout without ever getting a machine; every other job finishes in about two minutes. A Node-version bug is almost never specific to one operating system, and Node 22 still runs on two of them.
 - **Cost:** a bug that appears only on macOS with Node 22 is not caught by CI.
+
+## D-33 · The docs site is Astro Starlight in `website/`, on GitHub Pages
+
+- **Decision:** the user docs live in `website/` as an Astro Starlight site, built on every pull request that touches it and published from `main` to GitHub Pages (`.github/workflows/docs.yml`). The command and rule reference pages are generated from the CLI by `scripts/docs-reference.ts` on every build and are not committed. The site has its own `package.json` and lockfile, outside the npm workspaces, so its dependencies never reach the CLI package; OSV and Dependabot cover its lockfile too.
+- **Why:** docs next to the code change in the same pull request as the behaviour they describe, and generated reference pages cannot drift from the rule catalog or `--help`. Starlight gives search, light and dark themes and phone layouts with no custom code.
+- **Cost:** a second dependency tree (Astro) to keep updated. Astro's build fails when the checkout path contains an apostrophe; CI paths never do.

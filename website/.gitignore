@@ -1,0 +1,6 @@
+dist/
+.astro/
+node_modules/
+# Generated from the CLI by ../scripts/docs-reference.ts on every dev and build.
+src/content/docs/reference/rules.md
+src/content/docs/reference/commands.md

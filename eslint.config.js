@@ -4,7 +4,8 @@ import prettier from "eslint-config-prettier";
 import globals from "globals";
 
 export default tseslint.config(
-  { ignores: ["node_modules/**", "**/*.vsix"] },
+  // website/.astro and website/dist are written by Astro; the site's own config files are still linted.
+  { ignores: ["node_modules/**", "**/*.vsix", "website/node_modules/**", "website/.astro/**", "website/dist/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
