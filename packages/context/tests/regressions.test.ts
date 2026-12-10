@@ -54,7 +54,7 @@ test("regression: dropping the rule trailer from a block reason answers in linea
 // Reading a config is now one open file handle instead of a check followed by a read, which closes a
 // check-then-use window. The window cannot be hit reliably in a test, so this only pins the behaviour.
 test("capability scan skips a missing, unparseable, non-object, oversized or folder-shaped config", () => {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-caps-"));
+  const dir = mkdtempSync(join(tmpdir(), "proctord-caps-"));
   try {
     const home = join(dir, "home");
     const project = join(dir, "project");

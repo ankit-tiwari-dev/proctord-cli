@@ -24,7 +24,7 @@ export class StorageEngine {
     // the pid) could be created first by another local user, who could then read or plant blobs.
     const resolvedBlobDir =
       blobDir ??
-      (dbPath === ":memory:" ? () => mkdtempSync(join(tmpdir(), "ctrlplane-blobs-")) : join(dirname(dbPath), "blobs"));
+      (dbPath === ":memory:" ? () => mkdtempSync(join(tmpdir(), "proctord-blobs-")) : join(dirname(dbPath), "blobs"));
     this.blobStore = new BlobStore(resolvedBlobDir);
 
     this.initPragmas();

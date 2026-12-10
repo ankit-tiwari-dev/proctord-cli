@@ -27,15 +27,15 @@ function expectAll(commands: string[], decision: string, rule?: string, root = R
   }
 }
 
-test("regression: killing the AgentDock daemon by name, pattern or the PID in its lock file is denied", () => {
+test("regression: killing the Proctord daemon by name, pattern or the PID in its lock file is denied", () => {
   expectAll(
     [
       "pkill -f daemon-run",
-      "pkill -9 -f 'ctrlplane'",
+      "pkill -9 -f 'proctord'",
       "pgrep -f daemon-run | xargs kill",
       "kill -9 $(pgrep -f daemon-run)",
-      "kill $(cat .ctrlplane/daemon.lock | jq .pid)",
-      "killall -r ctrlplane",
+      "kill $(cat .proctord/daemon.lock | jq .pid)",
+      "killall -r proctord",
       'taskkill /F /FI "COMMANDLINE eq *daemon-run*"',
       "Get-CimInstance Win32_Process | Where-Object CommandLine -match 'daemon-run' | Stop-Process",
     ],
@@ -63,10 +63,10 @@ test("regression: killing every Node process, which takes the daemon with it, as
 });
 
 test("regression: killing the daemon by the literal PID in its lock file is denied, other PIDs are not", () => {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-killpid-"));
+  const dir = mkdtempSync(join(tmpdir(), "proctord-killpid-"));
   try {
-    mkdirSync(join(dir, ".ctrlplane"));
-    writeFileSync(join(dir, ".ctrlplane", "daemon.lock"), JSON.stringify({ pid: 4321, ipcTarget: "x" }));
+    mkdirSync(join(dir, ".proctord"));
+    writeFileSync(join(dir, ".proctord", "daemon.lock"), JSON.stringify({ pid: 4321, ipcTarget: "x" }));
     expectAll(["kill 4321", "kill -9 4321", "taskkill /PID 4321 /F", "Stop-Process -Id 4321"], "DENY", undefined, dir);
     expectAll(["kill 4322", "kill -0 4321", "taskkill /PID 999 /F", "Stop-Process -Id 77"], "ALLOW", undefined, dir);
   } finally {
@@ -120,11 +120,11 @@ test("regression: pointing git at another hooks folder is denied like --no-verif
   );
 });
 
-test("regression: a glob in the last segment of a nested .ctrlplane path is denied", () => {
+test("regression: a glob in the last segment of a nested .proctord path is denied", () => {
   expectAll(
-    ["rm -rf sub/.ctrl*", "rm -rf packages/app/.ctrl?lane", "mv sub/.ctrlp* /tmp", "rm sub/.ctrl*/audit.db"],
+    ["rm -rf sub/.proc*", "rm -rf packages/app/.proct?rd", "mv sub/.proct* /tmp", "rm sub/.proc*/audit.db"],
     "DENY",
-    "RULE-BLOCK-CTRLPLANE-MUTATION",
+    "RULE-BLOCK-PROCTORD-MUTATION",
   );
   expectAll(["rm -rf sub/build*", "rm -rf sub/.cache*"], "ALLOW");
 });

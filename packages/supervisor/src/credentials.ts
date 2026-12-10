@@ -1,12 +1,12 @@
 import { chmodSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { ctrlplaneHome, supervisorCredentialsPath } from "../../core/src/index.ts";
+import { proctordHome, supervisorCredentialsPath } from "../../core/src/index.ts";
 import { PROVIDERS, type Provider } from "./profile.ts";
 
 export { supervisorCredentialsPath };
 
 /**
- * The developer's API keys for an API Supervisor (D-27): only in $CTRLPLANE_HOME, never in a project, `audit.db`,
+ * The developer's API keys for an API Supervisor (D-27): only in $PROCTORD_HOME, never in a project, `audit.db`,
  * `supervisor.json` or the dashboard. An always-on rule (`RULE-BLOCK-SUPERVISOR-CREDENTIALS`) keeps agents out.
  */
 interface CredentialsFile {
@@ -29,7 +29,7 @@ function read(home: string): CredentialsFile {
     parsed = JSON.parse(text);
   } catch (err) {
     // The parser's message can quote the file, which holds a key.
-    throw new Error("credentials.json is not valid JSON; run `ctrlplane supervisor setup` again", { cause: err });
+    throw new Error("credentials.json is not valid JSON; run `proctord supervisor setup` again", { cause: err });
   }
   const keys: Partial<Record<Provider, string>> = {};
   const raw = (parsed as { keys?: Record<string, unknown> } | null)?.keys ?? {};
@@ -63,7 +63,7 @@ export function keyProblem(key: string): string | null {
   return null;
 }
 
-export function saveCredential(provider: Provider, key: string, home: string = ctrlplaneHome()): string {
+export function saveCredential(provider: Provider, key: string, home: string = proctordHome()): string {
   const problem = keyProblem(key);
   if (problem) throw new Error(`Not saved: ${problem}.`);
   const file = read(home);
@@ -72,11 +72,11 @@ export function saveCredential(provider: Provider, key: string, home: string = c
   return supervisorCredentialsPath(home);
 }
 
-export function readCredential(provider: Provider, home: string = ctrlplaneHome()): string | null {
+export function readCredential(provider: Provider, home: string = proctordHome()): string | null {
   return read(home).keys[provider] ?? null;
 }
 
-export function hasCredentials(home: string = ctrlplaneHome()): boolean {
+export function hasCredentials(home: string = proctordHome()): boolean {
   try {
     return Object.keys(read(home).keys).length > 0;
   } catch {
@@ -110,7 +110,7 @@ function removeLeftoverTemps(home: string, olderThanMs = 0): void {
 }
 
 /** Removes one provider's key, or every key; the file goes when it is empty. True when something was removed. */
-export function clearCredentials(home: string = ctrlplaneHome(), provider?: Provider): boolean {
+export function clearCredentials(home: string = proctordHome(), provider?: Provider): boolean {
   if (!provider) removeLeftoverTemps(home);
   let file: CredentialsFile;
   try {

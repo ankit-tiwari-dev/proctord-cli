@@ -12,7 +12,7 @@ import { removeDirSync } from "./remove-dir.ts";
 const BIN = fileURLToPath(new URL("../src/bin.ts", import.meta.url));
 
 function scratch(prefix: string): { dir: string; home: string; cleanup: () => void } {
-  const root = mkdtempSync(join(tmpdir(), `ctrlplane-${prefix}-`));
+  const root = mkdtempSync(join(tmpdir(), `proctord-${prefix}-`));
   const dir = join(root, "project");
   const home = join(root, "home");
   mkdirSync(dir);
@@ -27,7 +27,7 @@ function cli(cwd: string, home: string, args: string[]) {
     timeout: 30000,
     env: {
       ...process.env,
-      CTRLPLANE_HOME: join(home, ".ctrlplane"),
+      PROCTORD_HOME: join(home, ".proctord"),
       HOME: home,
       USERPROFILE: home,
       GIT_AUTHOR_NAME: "t",
@@ -79,8 +79,8 @@ test("regression: verify without a spec exits 1 and creates nothing", () => {
   try {
     const r = cli(s.dir, s.home, ["verify"]);
     assert.equal(r.code, 1, r.out);
-    assert.match(r.out, /no spec found, run ctrlplane init/i);
-    assert.equal(existsSync(join(s.dir, ".ctrlplane")), false);
+    assert.match(r.out, /no spec found, run proctord init/i);
+    assert.equal(existsSync(join(s.dir, ".proctord")), false);
   } finally {
     s.cleanup();
   }
@@ -127,7 +127,7 @@ test("regression: coach with no prompt exits non-zero", () => {
   try {
     const r = cli(s.dir, s.home, ["coach"]);
     assert.notEqual(r.code, 0);
-    assert.match(r.out, /Usage: ctrlplane coach/);
+    assert.match(r.out, /Usage: proctord coach/);
   } finally {
     s.cleanup();
   }
@@ -203,7 +203,7 @@ test("regression: cost rejects token counts that are not whole numbers", () => {
     ]) {
       const r = cli(s.dir, s.home, ["cost", ...args]);
       assert.equal(r.code, 1, `${args.join(" ")}: ${r.out}`);
-      assert.match(r.out, /Usage: ctrlplane cost/);
+      assert.match(r.out, /Usage: proctord cost/);
     }
     assert.equal(cli(s.dir, s.home, ["cost", "claude-3-5-sonnet", "1000", "500"]).code, 0);
   } finally {
@@ -230,8 +230,8 @@ test("init creates its .gitignore and policies.json once and never overwrites th
   const { dir, cleanup } = scratch("init-once");
   try {
     handleInit({ projectPath: dir, agent: "claude" });
-    const gitignore = join(dir, ".ctrlplane", ".gitignore");
-    const policies = join(dir, ".ctrlplane", "policies.json");
+    const gitignore = join(dir, ".proctord", ".gitignore");
+    const policies = join(dir, ".proctord", "policies.json");
     assert.match(readFileSync(gitignore, "utf8"), /^audit\.db$/m);
     assert.equal(JSON.parse(readFileSync(policies, "utf8")).version, DEFAULT_PROJECT_CONFIG.version);
 

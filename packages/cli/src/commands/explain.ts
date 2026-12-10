@@ -15,7 +15,7 @@ export function handleExplainCommand(options?: { diffUnified?: string; quiz?: bo
 
   const lines: string[] = [
     "================================================================================",
-    "                      CTRLPLANE DELTA EXPLANATION",
+    "                      PROCTORD DELTA EXPLANATION",
     "================================================================================",
     `Summary:    ${report.summary}`,
     `Risk Level: ${report.riskLevel}`,

@@ -8,9 +8,9 @@ import { DAEMON_UNAVAILABLE, getRunningDaemonLock } from "../src/lock.ts";
 import { IPCServer, type IPCEndpoint } from "../src/ipc-server.ts";
 
 test("regression: a lock file containing null or a wrong shape is treated as no daemon", () => {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-badlock-"));
+  const dir = mkdtempSync(join(tmpdir(), "proctord-badlock-"));
   try {
-    mkdirSync(join(dir, ".ctrlplane"), { recursive: true });
+    mkdirSync(join(dir, ".proctord"), { recursive: true });
     for (const content of [
       "null",
       "[]",
@@ -21,7 +21,7 @@ test("regression: a lock file containing null or a wrong shape is treated as no 
       `{"pid":${process.pid}}`,
       `{"pid":${process.pid},"ipcTarget":""}`,
     ]) {
-      writeFileSync(join(dir, ".ctrlplane", "daemon.lock"), content);
+      writeFileSync(join(dir, ".proctord", "daemon.lock"), content);
       let lock: unknown = "not called";
       assert.doesNotThrow(() => {
         lock = getRunningDaemonLock(dir);

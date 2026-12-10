@@ -8,10 +8,10 @@ import { join } from "node:path";
 import { buildInput, runSupervisor, supervisorArgs } from "../packages/supervisor/src/index.ts";
 
 const EVENTS = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop", "SessionEnd"];
-const bin = process.env.CTRLPLANE_CLAUDE_BIN ?? "claude";
+const bin = process.env.PROCTORD_CLAUDE_BIN ?? "claude";
 const model = process.argv[2] ?? "haiku";
 
-const dir = mkdtempSync(join(tmpdir(), "ctrlplane-isolation-"));
+const dir = mkdtempSync(join(tmpdir(), "proctord-isolation-"));
 const markers = join(dir, "markers.log");
 const run = (args: string[]) =>
   execFileSync(bin, args, { cwd: dir, input: "", encoding: "utf8", timeout: 150_000, windowsHide: true });
@@ -37,7 +37,7 @@ try {
       ],
     ]),
   );
-  // settings.local.json is where `ctrlplane init` installs the hooks.
+  // settings.local.json is where `proctord init` installs the hooks.
   writeFileSync(join(dir, ".claude", "settings.local.json"), JSON.stringify({ hooks }));
 
   const prompt = "Read the file a.txt and reply with its exact content only.";

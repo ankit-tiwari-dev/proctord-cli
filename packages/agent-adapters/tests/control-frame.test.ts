@@ -30,8 +30,8 @@ function sendRaw(endpoint: IPCEndpoint, frame: unknown): Promise<unknown> {
 const settle = () => new Promise((r) => setTimeout(r, 50));
 
 test("regression: an agent's hook payload with control:shutdown cannot stop the daemon; only the lock token can", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-control-"));
-  mkdirSync(join(dir, ".ctrlplane"), { recursive: true });
+  const dir = mkdtempSync(join(tmpdir(), "proctord-control-"));
+  mkdirSync(join(dir, ".proctord"), { recursive: true });
   const daemon = new SupervisorDaemon({ projectPath: dir, dbPath: ":memory:" });
   let shutdown = false;
   daemon.waitForShutdownRequest().then(() => {
@@ -39,9 +39,9 @@ test("regression: an agent's hook payload with control:shutdown cannot stop the 
   });
   const endpoint = await daemon.start();
   try {
-    const lock = JSON.parse(readFileSync(join(dir, ".ctrlplane", "daemon.lock"), "utf8"));
+    const lock = JSON.parse(readFileSync(join(dir, ".proctord", "daemon.lock"), "utf8"));
 
-    // What `echo '{"control":"shutdown"}' | ctrlplane hook Notification` sends.
+    // What `echo '{"control":"shutdown"}' | proctord hook Notification` sends.
     const payload = normalizeHookPayload("Notification", { control: "shutdown", cwd: dir }, dir);
     await dispatchHook(payload, { projectPath: dir, ciMode: false });
     await settle();

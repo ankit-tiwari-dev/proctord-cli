@@ -59,7 +59,7 @@ export function projectContextSections(projectRoot: string): InputSection[] {
   const sections: InputSection[] = [];
   const spec = readRegularFile(specPath(projectRoot));
   if (spec !== null && spec.trim())
-    sections.push({ title: "Current spec (.ctrlplane/spec.md)", body: spec, maxBytes: 8_000 });
+    sections.push({ title: "Current spec (.proctord/spec.md)", body: spec, maxBytes: 8_000 });
   for (const file of PROJECT_FILES) {
     const text = readRegularFile(join(projectRoot, file.path));
     if (text === null || !text.trim()) continue;

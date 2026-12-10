@@ -4,7 +4,8 @@ import prettier from "eslint-config-prettier";
 import globals from "globals";
 
 export default tseslint.config(
-  { ignores: ["node_modules/**", "**/*.vsix"] },
+  // website/.astro and website/dist are written by Astro; the site's own config files are still linted.
+  { ignores: ["node_modules/**", "**/*.vsix", "website/node_modules/**", "website/.astro/**", "website/dist/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -27,9 +28,9 @@ export default tseslint.config(
       "no-restricted-syntax": [
         "error",
         {
-          selector: "Literal[value='.ctrlplane']",
+          selector: "Literal[value='.proctord']",
           message:
-            "Use CTRLPLANE_DIR or ctrlplaneDir() / auditDbPath() / daemonLockPath() from packages/core/src/paths.ts.",
+            "Use PROCTORD_DIR or proctordDir() / auditDbPath() / daemonLockPath() from packages/core/src/paths.ts.",
         },
         {
           selector: "Literal[value='audit.db']",
@@ -40,8 +41,8 @@ export default tseslint.config(
           message: "Use DEFAULT_SESSION_ID from packages/core/src/paths.ts.",
         },
         {
-          selector: "MemberExpression[property.name='CTRLPLANE_HOME']",
-          message: "Use ctrlplaneHome() from packages/core/src/paths.ts; it treats an empty CTRLPLANE_HOME as unset.",
+          selector: "MemberExpression[property.name='PROCTORD_HOME']",
+          message: "Use proctordHome() from packages/core/src/paths.ts; it treats an empty PROCTORD_HOME as unset.",
         },
         {
           selector: "NewExpression[callee.name='Set'] > ArrayExpression > Literal[value='UserPromptSubmit']",
@@ -52,13 +53,13 @@ export default tseslint.config(
     },
   },
   {
-    // AgentDock copies these files verbatim (its scripts/cli-copies.ts checks the copies match), so they may
+    // Proctord copies these files verbatim (its scripts/cli-copies.ts checks the copies match), so they may
     // import only node: built-ins; an import of another package would not resolve in the copy.
     files: ["packages/storage/src/redactor.ts", "packages/core/src/token-pricing.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: [{ regex: "^\\.", message: "Copied verbatim into AgentDock: import only node: built-ins here." }] },
+        { patterns: [{ regex: "^\\.", message: "Copied verbatim into Proctord: import only node: built-ins here." }] },
       ],
     },
   },

@@ -67,7 +67,7 @@ function toolOutput(
 }
 
 const NESTED_DENY =
-  "[ctrlplane] Inside a Supervisor call no tool may run: the Supervisor only reads what it is given (D-25).";
+  "[proctord] Inside a Supervisor call no tool may run: the Supervisor only reads what it is given (D-25).";
 
 /** Inside a Supervisor call (live nonce) nothing runs: stricter than normal supervision, never weaker. */
 async function nestedOutput(eventName: string | undefined): Promise<HookProcessOutput | null> {
@@ -85,7 +85,7 @@ export async function runHook(
   stdinText: string,
   options: HookRunOptions = {},
 ): Promise<HookProcessOutput> {
-  if (process.env.CTRLPLANE_SUPERVISOR_CALL) {
+  if (process.env.PROCTORD_SUPERVISOR_CALL) {
     try {
       const nested = await nestedOutput(eventName);
       if (nested) return nested;
@@ -152,7 +152,7 @@ export async function runHook(
       supervised = await options.supervise(payload, projectRoot);
     } catch (err) {
       supervised = {
-        systemMessage: `[ctrlplane] The Supervisor failed (${safeMessage(err)}), so your prompt went to the agent as you wrote it.`,
+        systemMessage: `[proctord] The Supervisor failed (${safeMessage(err)}), so your prompt went to the agent as you wrote it.`,
       };
     }
     if (supervised.block)
@@ -183,7 +183,7 @@ export async function runHook(
       supervisedStop = await options.superviseStop(payload, projectRoot, verdict);
     } catch (err) {
       supervisedStop = {
-        systemMessage: `[ctrlplane] The Supervisor failed (${safeMessage(err)}), so the agent stopped unchecked.`,
+        systemMessage: `[proctord] The Supervisor failed (${safeMessage(err)}), so the agent stopped unchecked.`,
       };
     }
     if (supervisedStop.block)
@@ -246,10 +246,10 @@ async function onCrash(
   const event = ctx.payload?.hookEventName ?? normalizeEventName(ctx.eventName) ?? "PreToolUse";
   const message = safeMessage(error);
   if (event !== "PreToolUse") {
-    return { exitCode: 0, stderr: `[ctrlplane warning] the ${event} hook failed and was let through: ${message}` };
+    return { exitCode: 0, stderr: `[proctord warning] the ${event} hook failed and was let through: ${message}` };
   }
   if (!ctx.paused || isCiMode()) {
-    return { exitCode: 2, stderr: `[ctrlplane hook error] the call could not be checked: ${message}. ${CRASH_HINT}` };
+    return { exitCode: 2, stderr: `[proctord hook error] the call could not be checked: ${message}. ${CRASH_HINT}` };
   }
   const recorded = await recordCrashWhilePaused({
     payload: ctx.payload,
@@ -257,7 +257,7 @@ async function onCrash(
     projectRoot: ctx.projectRoot,
     error,
   });
-  const warning = `[ctrlplane warning] the hook failed while supervision is paused, so the call went through: ${message}`;
+  const warning = `[proctord warning] the hook failed while supervision is paused, so the call went through: ${message}`;
   return {
     exitCode: 0,
     stderr: recorded.stderr

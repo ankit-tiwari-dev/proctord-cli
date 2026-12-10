@@ -55,7 +55,7 @@ interface Setup {
 
 // Most tests use a short settle time; the first one keeps the daemon's real default.
 async function setup(t: TestContext, opener?: TranscriptOpener, realSettleTime = false): Promise<Setup> {
-  const root = mkdtempSync(join(tmpdir(), "ctrlplane-usage-daemon-"));
+  const root = mkdtempSync(join(tmpdir(), "proctord-usage-daemon-"));
   const home = join(root, "home");
   const project = join(root, "project");
   const dir = join(home, ".claude", "projects", "proj-a");
@@ -63,7 +63,7 @@ async function setup(t: TestContext, opener?: TranscriptOpener, realSettleTime =
   mkdirSync(project);
   const transcript = join(dir, "s-1.jsonl");
   writeFileSync(transcript, readFileSync(FIXTURE));
-  const dbPath = join(project, ".ctrlplane", "audit.db");
+  const dbPath = join(project, ".proctord", "audit.db");
 
   const logs: string[] = [];
   t.mock.method(console, "error", (...args: unknown[]) => logs.push(args.map(String).join(" ")));

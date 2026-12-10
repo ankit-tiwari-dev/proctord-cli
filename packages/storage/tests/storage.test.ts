@@ -26,7 +26,7 @@ test("Redaction engine identifies and scrubs known secret tokens", () => {
 });
 
 test("BlobStore compresses large payloads and retrieves faithfully", () => {
-  const tmpDir = join(mkdtempSync(join(tmpdir(), "ctrlplane-blobs-test-")), "blobs");
+  const tmpDir = join(mkdtempSync(join(tmpdir(), "proctord-blobs-test-")), "blobs");
   const blobStore = new BlobStore(tmpDir);
 
   const payload = "A".repeat(128 * 1024); // 128 KB
@@ -42,7 +42,7 @@ test("BlobStore compresses large payloads and retrieves faithfully", () => {
 });
 
 test("regression: an in-memory store writes nothing into the current folder", () => {
-  const cwd = mkdtempSync(join(tmpdir(), "ctrlplane-cwd-"));
+  const cwd = mkdtempSync(join(tmpdir(), "proctord-cwd-"));
   const previous = process.cwd();
   process.chdir(cwd);
   try {
@@ -124,7 +124,7 @@ test("regression: the policy reason and memory tags are redacted before they are
 });
 
 test("regression: a lock that stops WAL setup still leaves the busy timeout set", () => {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-lock-"));
+  const dir = mkdtempSync(join(tmpdir(), "proctord-lock-"));
   const dbPath = join(dir, "audit.db");
   new StorageEngine(dbPath).close();
   const setup = new DatabaseSync(dbPath);
@@ -152,7 +152,7 @@ test("regression: a lock that stops WAL setup still leaves the busy timeout set"
  * own store creates (other test processes write to the real temp dir at the same time).
  */
 function withPrivateTmp(fn: (tmp: string) => void): void {
-  const tmp = mkdtempSync(join(tmpdir(), "ctrlplane-tmproot-"));
+  const tmp = mkdtempSync(join(tmpdir(), "proctord-tmproot-"));
   const saved = { TMPDIR: process.env.TMPDIR, TEMP: process.env.TEMP, TMP: process.env.TMP };
   process.env.TMPDIR = process.env.TEMP = process.env.TMP = tmp;
   try {
@@ -182,8 +182,8 @@ function bigOutputEvent(engine: StorageEngine, fill = "B") {
 
 test("regression: an in-memory store does not write blobs into a temp folder named after the process id", () => {
   withPrivateTmp((tmp) => {
-    // Any local user can create `<tmp>/ctrlplane-blobs-<pid>` first and then read or plant blobs in it.
-    const squatted = `ctrlplane-blobs-${process.pid}`;
+    // Any local user can create `<tmp>/proctord-blobs-<pid>` first and then read or plant blobs in it.
+    const squatted = `proctord-blobs-${process.pid}`;
     mkdirSync(join(tmp, squatted));
     const engine = new StorageEngine(":memory:");
     try {
@@ -193,7 +193,7 @@ test("regression: an in-memory store does not write blobs into a temp folder nam
 
       const created = readdirSync(tmp).filter((n) => n !== squatted);
       assert.equal(created.length, 1);
-      assert.match(created[0], /^ctrlplane-blobs-[A-Za-z0-9]{6}$/);
+      assert.match(created[0], /^proctord-blobs-[A-Za-z0-9]{6}$/);
       assert.notEqual(created[0], squatted);
       assert.equal(readdirSync(join(tmp, created[0])).length, 1);
       assert.deepEqual(engine.listEventsForSession(event.sessionId)[0].toolOutput, event.toolOutput);
@@ -222,7 +222,7 @@ test("an in-memory store creates one blob folder, on its first large write", () 
 });
 
 test("regression: an audit.db made before rule IDs were stored is upgraded on open and keeps its rows", () => {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-oldschema-"));
+  const dir = mkdtempSync(join(tmpdir(), "proctord-oldschema-"));
   const dbPath = join(dir, "audit.db");
   try {
     // The events table exactly as earlier versions created it: no rule_id column.

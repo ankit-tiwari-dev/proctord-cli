@@ -1,6 +1,6 @@
 # Architecture
 
-AgentDock sits between a coding agent and the developer's machine. The agent asks its hook before every tool call. The hook answers allow, deny, or ask the human, and records what happened.
+Proctord sits between a coding agent and the developer's machine. The agent asks its hook before every tool call. The hook answers allow, deny, or ask the human, and records what happened.
 
 ## How one tool call is supervised
 
@@ -8,7 +8,7 @@ AgentDock sits between a coding agent and the developer's machine. The agent ask
 agent (Claude Code / Codex / OpenCode)
   │  runs the hook command with the tool call as JSON on stdin
   ▼
-ctrlplane hook <Event>              packages/cli/src/commands/hook.ts
+proctord hook <Event>              packages/cli/src/commands/hook.ts
   │  normalizes the agent's payload  packages/agent-adapters
   ├─ daemon running? ── yes ──► daemon over a named pipe / Unix socket
   │                              packages/daemon (IPC server, one per project)
@@ -22,7 +22,7 @@ ctrlplane hook <Event>              packages/cli/src/commands/hook.ts
 exit code + stdout/stderr the agent understands (0 allow, 2 deny)
 ```
 
-The daemon is an optimisation, not a dependency. Without it every hook still applies the rules. It is slower, because each hook loads the rule set itself, and it keeps a thinner audit trail. In CI (`CI=true` or `CTRLPLANE_MODE=ci`) a missing daemon fails closed instead.
+The daemon is an optimisation, not a dependency. Without it every hook still applies the rules. It is slower, because each hook loads the rule set itself, and it keeps a thinner audit trail. In CI (`CI=true` or `PROCTORD_MODE=ci`) a missing daemon fails closed instead.
 
 ## Packages
 
@@ -33,7 +33,7 @@ Dependencies only point downwards. `core` depends on nothing, and `cli` sits on 
 | `core`           | Shared types: hook payloads, events, sessions, verdicts, IPC messages, tool names, model pricing                                                                                                                                                                                          | nothing                                      |
 | `storage`        | SQLite database (`node:sqlite`): events, sessions, per-model session usage, context entries, project memory with full-text search; secret redaction; gzip blob store for large payloads                                                                                                   | core                                         |
 | `git-analyzer`   | Diff parsing, file classification, test-tamper detection, per-turn commit trailers                                                                                                                                                                                                        | core                                         |
-| `intent`         | The project spec (`.ctrlplane/spec.md`): template, parser, approval                                                                                                                                                                                                                       | core, storage                                |
+| `intent`         | The project spec (`.proctord/spec.md`): template, parser, approval                                                                                                                                                                                                                        | core, storage                                |
 | `policy-engine`  | Rule catalog, layered config (user < project < local), design rules (D-24), pause, loop breaker, evaluator                                                                                                                                                                                | core, git-analyzer                           |
 | `context`        | Prompt intents, session summaries, handoffs, capability inventory, the SessionStart context pack                                                                                                                                                                                          | core, storage, intent, policy-engine         |
 | `daemon`         | Per-project supervisor process, IPC server, lock file, Claude Code cost after Stop (D-14)                                                                                                                                                                                                 | core, storage, policy-engine, agent-adapters |
@@ -41,22 +41,24 @@ Dependencies only point downwards. `core` depends on nothing, and `cli` sits on 
 | `verifier`       | Deterministic checks plus the criteria audit against the spec                                                                                                                                                                                                                             | core, git-analyzer, intent                   |
 | `explanation`    | Diff explanation, blast radius, comprehension quiz, prompt coach                                                                                                                                                                                                                          | core, git-analyzer                           |
 | `supervisor`     | Layer 2 (D-25): the Supervisor profile, the harness-CLI runner and the API backend (`fetch`, no SDK), the nonce guard, `combine()`, answer schemas, redacted inputs, the refiner checkpoint (D-28), the judge and the question filter (D-29), the Stop question check and verifier (D-30) | core, storage                                |
-| `cli`            | The `ctrlplane` command and the hook entry point; `check-design` for CI                                                                                                                                                                                                                   | all of the above                             |
+| `cli`            | The `proctord` command and the hook entry point; `check-design` for CI                                                                                                                                                                                                                    | all of the above                             |
+
+The repo runs the `.ts` sources directly. The npm package `proctord` is one compiled copy of every package's `src` in `dist/<package>/src/` (`scripts/build.ts`, D-31), so the relative imports between packages keep working. A file that names another of its own files at run time uses `moduleFile()` from `core`, which picks `.js` in the build.
 
 ## Where state lives
 
-| Path                                                               | Holds                                                                                                                                                                                 |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<project>/.ctrlplane/audit.db`                                    | Events, sessions, context and memory for this project                                                                                                                                 |
-| `<project>/.ctrlplane/blobs/`                                      | Large tool payloads, gzip-compressed, named by SHA-256                                                                                                                                |
-| `<project>/.ctrlplane/spec.md`                                     | The developer's spec and its approval                                                                                                                                                 |
-| `<project>/.ctrlplane/policies.json`, `policies.local.json`        | Project rule settings (shared, and personal)                                                                                                                                          |
-| `<project>/.ctrlplane/supervisor/sessions/<session>.json`          | Per session, redacted and git-ignored: prompts seen, a refinement waiting for a reply, the approved spec (D-28), the working tree the session started from and its Stop checks (D-30) |
-| `<project>/.ctrlplane/supervisor/sessions/<session>.verdicts.json` | Per session, git-ignored: the judge's verdicts, keyed by call (D-29)                                                                                                                  |
-| `<project>/.ctrlplane/daemon.lock`                                 | PID and IPC address of the running daemon                                                                                                                                             |
-| `$CTRLPLANE_HOME/policies.json` (default `~/.ctrlplane`)           | The developer's own rule settings for every project                                                                                                                                   |
-| `$CTRLPLANE_HOME/supervisor.json`                                  | Who supervises: backend (harness CLI or API provider), models, delegable rules (no secret; D-25, D-27)                                                                                |
-| `$CTRLPLANE_HOME/credentials.json`                                 | The developer's own Supervisor API keys, owner-only; agents are always denied it (D-27)                                                                                               |
-| `$CTRLPLANE_HOME/run/`                                             | One nonce file per running Supervisor call, removed when it ends                                                                                                                      |
+| Path                                                              | Holds                                                                                                                                                                                 |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<project>/.proctord/audit.db`                                    | Events, sessions, context and memory for this project                                                                                                                                 |
+| `<project>/.proctord/blobs/`                                      | Large tool payloads, gzip-compressed, named by SHA-256                                                                                                                                |
+| `<project>/.proctord/spec.md`                                     | The developer's spec and its approval                                                                                                                                                 |
+| `<project>/.proctord/policies.json`, `policies.local.json`        | Project rule settings (shared, and personal)                                                                                                                                          |
+| `<project>/.proctord/supervisor/sessions/<session>.json`          | Per session, redacted and git-ignored: prompts seen, a refinement waiting for a reply, the approved spec (D-28), the working tree the session started from and its Stop checks (D-30) |
+| `<project>/.proctord/supervisor/sessions/<session>.verdicts.json` | Per session, git-ignored: the judge's verdicts, keyed by call (D-29)                                                                                                                  |
+| `<project>/.proctord/daemon.lock`                                 | PID and IPC address of the running daemon                                                                                                                                             |
+| `$PROCTORD_HOME/policies.json` (default `~/.proctord`)            | The developer's own rule settings for every project                                                                                                                                   |
+| `$PROCTORD_HOME/supervisor.json`                                  | Who supervises: backend (harness CLI or API provider), models, delegable rules (no secret; D-25, D-27)                                                                                |
+| `$PROCTORD_HOME/credentials.json`                                 | The developer's own Supervisor API keys, owner-only; agents are always denied it (D-27)                                                                                               |
+| `$PROCTORD_HOME/run/`                                             | One nonce file per running Supervisor call, removed when it ends                                                                                                                      |
 
 The whole system with diagrams: `docs/SYSTEM-ARCHITECTURE.md`. Design rationale: `docs/DECISIONS.md`. Known traps: `docs/PITFALLS.md`.

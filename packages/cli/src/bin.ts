@@ -7,7 +7,7 @@ if (args[0] === "hook") {
   handleHookCommand(args[1] || "PreToolUse", args.slice(2))
     .then((code) => process.exit(code))
     .catch((err) => {
-      process.stderr.write(`[ctrlplane hook error] ${String(err)}\n`);
+      process.stderr.write(`[proctord hook error] ${String(err)}\n`);
       process.exit(0);
     });
 } else {
@@ -15,7 +15,7 @@ if (args[0] === "hook") {
   runCli(args)
     .then((code) => process.exit(code))
     .catch((err) => {
-      console.error("[ctrlplane fatal]", err);
+      console.error("[proctord fatal]", err);
       process.exit(1);
     });
 }

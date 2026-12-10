@@ -36,9 +36,9 @@ export class IPCServer {
       const isWindows = platform() === "win32";
       const id = Math.random().toString(36).slice(2, 8);
       if (isWindows) {
-        this.endpoint = { path: `\\\\.\\pipe\\ctrlplane-${process.pid}-${id}` };
+        this.endpoint = { path: `\\\\.\\pipe\\proctord-${process.pid}-${id}` };
       } else {
-        this.endpoint = { path: join("/tmp", `ctrlplane-${process.pid}-${id}.sock`) };
+        this.endpoint = { path: join("/tmp", `proctord-${process.pid}-${id}.sock`) };
       }
     }
 
@@ -72,7 +72,7 @@ export class IPCServer {
           const errorResponse: HookVerdictResponse = {
             decision: "ALLOW",
             exitCode: 0,
-            stderrMessage: `[ctrlplane IPC error] Failed to process payload: ${String(err)}`,
+            stderrMessage: `[proctord IPC error] Failed to process payload: ${String(err)}`,
             matchedRuleId: DAEMON_UNAVAILABLE,
             latencyMs: 0,
           };

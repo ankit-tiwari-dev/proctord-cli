@@ -42,14 +42,18 @@ jobs:
 
   test:
     name: test (${{ matrix.os }}, node ${{ matrix.node }})
-    needs: checks
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    # GitHub runs few macOS jobs at a time, so a queued one fails sooner and can be rerun.
+    timeout-minutes: ${{ matrix.os == 'macos-latest' && 10 || 15 }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         node: [22, 24]
+        # One macOS machine per run: Node 22 is tested on Linux and Windows (D-32).
+        exclude:
+          - os: macos-latest
+            node: 22
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,10 +64,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: install the packed npm package and run it
+        if: matrix.node == 24
+        run: node scripts/install-smoke.ts
 
   constraints:
     name: CONSTRAINTS.md (floor, coverage, architecture, hook latency)
-    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -87,7 +93,6 @@ jobs:
 
   devcontainer:
     name: dev container (build, make ci, actionlint)
-    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { checkTranscriptPath, defaultOpener, MAX_TRANSCRIPT_BYTES, type GuardFs } from "../src/transcript-guard.ts";
 
 function makeHome(): { home: string; projects: string; cleanup: () => void } {
-  const home = mkdtempSync(join(tmpdir(), "ctrlplane-guard-"));
+  const home = mkdtempSync(join(tmpdir(), "proctord-guard-"));
   const projects = join(home, ".claude", "projects");
   mkdirSync(join(projects, "proj-a"), { recursive: true });
   return { home, projects, cleanup: () => rmSync(home, { recursive: true, force: true }) };
@@ -141,7 +141,7 @@ test("a missing file is refused as missing, and a folder as not a file", async (
 });
 
 test("with no ~/.claude/projects folder every path is refused", async () => {
-  const home = mkdtempSync(join(tmpdir(), "ctrlplane-guard-empty-"));
+  const home = mkdtempSync(join(tmpdir(), "proctord-guard-empty-"));
   try {
     const file = join(home, "s.jsonl");
     writeFileSync(file, "{}\n");

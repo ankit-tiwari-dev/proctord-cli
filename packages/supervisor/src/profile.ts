@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { ctrlplaneHome, supervisorProfilePath } from "../../core/src/index.ts";
+import { proctordHome, supervisorProfilePath } from "../../core/src/index.ts";
 
 export { supervisorProfilePath };
 
@@ -141,7 +141,7 @@ export function parseProfile(raw: unknown): SupervisorProfile {
   };
 }
 
-export function readProfile(home: string = ctrlplaneHome()): ProfileState {
+export function readProfile(home: string = proctordHome()): ProfileState {
   let text: string;
   try {
     text = readFileSync(supervisorProfilePath(home), "utf8");
@@ -157,7 +157,7 @@ export function readProfile(home: string = ctrlplaneHome()): ProfileState {
 }
 
 /** Written through a temp file and a rename, so a hook never reads half a profile. */
-export function writeProfile(profile: SupervisorProfile, home: string = ctrlplaneHome()): string {
+export function writeProfile(profile: SupervisorProfile, home: string = proctordHome()): string {
   const path = supervisorProfilePath(home);
   parseProfile(profile);
   mkdirSync(dirname(path), { recursive: true });

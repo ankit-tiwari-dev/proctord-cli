@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Use to run the agentdock-cli gates (all of `make ci`, or one gate) and get a per-gate pass/fail report built from real exit codes. Read-only; never edits files.
+description: Use to run the proctord-cli gates (all of `make ci`, or one gate) and get a per-gate pass/fail report built from real exit codes. Read-only; never edits files.
 tools: Bash, Read, Grep, Glob
 ---
 

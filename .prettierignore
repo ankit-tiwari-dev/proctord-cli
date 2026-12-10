@@ -5,3 +5,9 @@ package-lock.json
 .claude/skills/systematic-debugging
 .claude/skills/test-driven-development
 .claude/skills/verification-before-completion
+
+# Written by Astro and by scripts/docs-reference.ts
+website/.astro
+website/dist
+website/src/content/docs/reference/rules.md
+website/src/content/docs/reference/commands.md

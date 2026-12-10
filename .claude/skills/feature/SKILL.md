@@ -1,9 +1,9 @@
 ---
 name: feature
-description: Use when adding or changing behaviour in agentdock-cli - a ctrlplane command, a policy rule, a hook, a storage field, a new package. Plan in small steps, get approval, write failing tests first, implement, try it by hand, pass `make ci`, and record any decision in docs/DECISIONS.md.
+description: Use when adding or changing behaviour in proctord-cli - a proctord command, a policy rule, a hook, a storage field, a new package. Plan in small steps, get approval, write failing tests first, implement, try it by hand, pass `make ci`, and record any decision in docs/DECISIONS.md.
 ---
 
-# Building a feature in agentdock-cli
+# Building a feature in proctord-cli
 
 The rules the code must keep are in root `CLAUDE.md`. This skill is the order of work.
 
@@ -20,7 +20,7 @@ Write the plan in plain words, as small numbered steps. For each step: the files
 
 Also say:
 
-- whether it adds a `ctrlplane` command that weakens supervision or writes what the next session is told (then it goes in `isOffSwitch`);
+- whether it adds a `proctord` command that weakens supervision or writes what the next session is told (then it goes in `isOffSwitch`);
 - whether it makes a design choice that needs a `docs/DECISIONS.md` entry;
 - what is out of scope.
 
@@ -30,7 +30,7 @@ Wait for the developer's yes. After that, run every step without stopping, unles
 
 - For each behaviour, write a test in `packages/<pkg>/tests/` that fails now. Run it and see it fail for the right reason.
 - When the feature closes a gap that let something wrong through, name the test `regression: ...`.
-- Use the patterns in `.claude/docs/rules.md` → Tests: own `mkdtemp` folder, `CTRLPLANE_HOME` inside it, servers stopped in `finally`.
+- Use the patterns in `.claude/docs/rules.md` → Tests: own `mkdtemp` folder, `PROCTORD_HOME` inside it, servers stopped in `finally`.
 
 ## 4. Implement one step at a time
 
@@ -41,7 +41,7 @@ Wait for the developer's yes. After that, run every step without stopping, unles
 
 ## 5. Try it by hand
 
-Follow the `agentdock-cli` skill: a throwaway project with `CTRLPLANE_HOME` inside the temp folder, then the command, `policies test`, or a hook payload. Show the output and the exit code. Never try it in this repo or a real project.
+Follow the `proctord-cli` skill: a throwaway project with `PROCTORD_HOME` inside the temp folder, then the command, `policies test`, or a hook payload. Show the output and the exit code. Never try it in this repo or a real project.
 
 ## 6. Run every gate
 
@@ -70,7 +70,7 @@ Only rc 0 is done. Never pipe `make` into `tail`. On red, use the `verify` agent
 
 | Change                  | Also needs                                                                                                                                                                                                     |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| New `ctrlplane` command | A `case` in `packages/cli/src/cli.ts`, a handler in `packages/cli/src/commands/`, a line in the help text, a non-zero exit code on error. Decide whether it belongs in `isOffSwitch`.                          |
+| New `proctord` command  | A `case` in `packages/cli/src/cli.ts`, a handler in `packages/cli/src/commands/`, a line in the help text, a non-zero exit code on error. Decide whether it belongs in `isOffSwitch`.                          |
 | New or changed rule     | A rule in `packages/policy-engine/src/default-rules.ts` (or its own file), shell matching on parsed words (`shell.ts`), deny and allow tests in `packages/policy-engine/tests/`. Keep it cheap: hooks load it. |
 | Hook change             | Stays under the 1500 ms budget, still works with no daemon, still fails closed in CI and on a crash (D-18). Test with and without a daemon.                                                                    |
 | New field in `audit.db` | A column in `packages/storage/src/db.ts`, plus `upgradeSchema` so an older database gets it on open. Test an old database.                                                                                     |

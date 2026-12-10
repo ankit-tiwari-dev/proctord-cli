@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: Use before a non-trivial change in agentdock-cli (a new rule, a hook or daemon change, a storage change, a choice between designs) to compare options, trace the code paths and list failure modes. Analysis only; writes no code.
+description: Use before a non-trivial change in proctord-cli (a new rule, a hook or daemon change, a storage change, a choice between designs) to compare options, trace the code paths and list failure modes. Analysis only; writes no code.
 tools: Bash, Read, Grep, Glob
 ---
 
@@ -26,7 +26,7 @@ Give two to four options. For each:
 - **Files it touches.**
 - **Failure modes.** Check each case:
   - the daemon is down, slow, or its lock file is stale;
-  - CI mode (`CI=true` or `CTRLPLANE_MODE=ci`);
+  - CI mode (`CI=true` or `PROCTORD_MODE=ci`);
   - an agent tries to get around it: quoting, wrappers, nested shells, Windows `cmd` and PowerShell;
   - Windows, macOS and Linux paths, line endings, Node 22 and 24;
   - several hook processes at the same time;

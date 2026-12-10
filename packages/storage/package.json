@@ -1,5 +1,5 @@
 {
-  "name": "@ctrlplane/storage",
+  "name": "@proctord/storage",
   "version": "0.1.0",
   "description": "High-performance SQLite WAL database, secret redaction, and blob storage",
   "type": "module",
@@ -9,7 +9,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@ctrlplane/core": "0.1.0"
+    "@proctord/core": "0.1.0"
   },
   "scripts": {
     "test": "node --test tests/**/*.test.ts"

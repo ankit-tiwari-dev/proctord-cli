@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import type { Specification } from "../../core/src/index.ts";
 import { parseSpecificationMarkdown } from "./spec-parser.ts";
 import { generateSpecTemplate } from "./spec-template.ts";
-import { ctrlplaneDir, specPath } from "../../core/src/index.ts";
+import { proctordDir, specPath } from "../../core/src/index.ts";
 
 export class SpecManager {
   private projectPath: string;
@@ -23,7 +23,7 @@ export class SpecManager {
   }
 
   public init(title?: string, overview?: string): string {
-    const dir = ctrlplaneDir(this.projectPath);
+    const dir = proctordDir(this.projectPath);
     if (!existsSync(dir)) {
       mkdirSync(dir, { recursive: true });
     }

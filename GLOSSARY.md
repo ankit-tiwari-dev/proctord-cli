@@ -1,15 +1,15 @@
-# AgentDock
+# Proctord
 
-AgentDock supervises AI coding agents that other programs run: it judges each tool call before it happens, keeps the record of what happened, and carries context from one session to the next.
+Proctord supervises AI coding agents that other programs run: it judges each tool call before it happens, keeps the record of what happened, and carries context from one session to the next.
 
 ## Language
 
 **Agent**:
-The AI model working inside an agent harness, whose tool calls AgentDock judges.
+The AI model working inside an agent harness, whose tool calls Proctord judges.
 _Avoid_: bot, assistant
 
 **Agent harness**:
-The program that runs an agent and carries out its tool calls, such as Claude Code, Codex or OpenCode. AgentDock is never one.
+The program that runs an agent and carries out its tool calls, such as Claude Code, Codex or OpenCode. Proctord is never one.
 _Avoid_: runner, orchestrator, executor
 
 **Tool call**:
@@ -21,7 +21,7 @@ One run of an agent in a harness, from its start to its end, as the harness repo
 _Avoid_: run, conversation, job
 
 **Supervision**:
-AgentDock judging an agent's tool calls and recording them, without running the agent.
+Proctord judging an agent's tool calls and recording them, without running the agent.
 _Avoid_: orchestration, execution, control plane, sandbox, security boundary
 
 **Context pack**:
@@ -45,7 +45,7 @@ What changed in the repository while a session ran, file by file, each marked as
 _Avoid_: agent diff, patch
 
 **Audit trail**:
-The local record of every tool call AgentDock saw and the verdict it gave, kept per project.
+The local record of every tool call Proctord saw and the verdict it gave, kept per project.
 _Avoid_: immutable log, ledger
 
 **Design rule**:

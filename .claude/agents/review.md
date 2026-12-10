@@ -1,6 +1,6 @@
 ---
 name: review
-description: Use to review a staged diff, a branch, a file or a GitHub PR in agentdock-cli against the code invariants in CLAUDE.md, docs/PITFALLS.md and docs/DECISIONS.md. Reports findings by severity with file:line. Read-only.
+description: Use to review a staged diff, a branch, a file or a GitHub PR in proctord-cli against the code invariants in CLAUDE.md, docs/PITFALLS.md and docs/DECISIONS.md. Reports findings by severity with file:line. Read-only.
 tools: Bash, Read, Grep, Glob
 ---
 
@@ -29,15 +29,15 @@ Read each changed file in full, not only the hunks. Grep each changed export to 
 - **Erasable TypeScript:** no constructor parameter properties, `enum`, `namespace` or `import x = require()`. Relative imports end in `.ts`.
 - **One tsconfig:** no per-package `tsconfig.json`, no build step, no `dist/`.
 - **Hook budget:** code on the hook path answers within 1500 ms. No network call, no child process without a timeout, no regex on agent input that can backtrack (`ISSUE.md` → I-49).
-- **Fail-closed in CI:** with `CI=true` or `CTRLPLANE_MODE=ci`, a missing daemon still blocks (`packages/agent-adapters/src/hook-client.ts`). A new `catch` that turns an error into allow is a finding.
-- **Off-switch:** a new `ctrlplane` command or option that stops, pauses, weakens or uninstalls supervision, or writes what the next session is told, is classified in `CLI_COMMAND_SAFETY` (`packages/policy-engine/src/default-rules.ts`); `command-safety.test.ts` fails otherwise.
+- **Fail-closed in CI:** with `CI=true` or `PROCTORD_MODE=ci`, a missing daemon still blocks (`packages/agent-adapters/src/hook-client.ts`). A new `catch` that turns an error into allow is a finding.
+- **Off-switch:** a new `proctord` command or option that stops, pauses, weakens or uninstalls supervision, or writes what the next session is told, is classified in `CLI_COMMAND_SAFETY` (`packages/policy-engine/src/default-rules.ts`); `command-safety.test.ts` fails otherwise.
 - **Shell rules** match the parsed words (`packages/policy-engine/src/shell.ts`, `argvVariants`), never the raw text alone.
 - **Context is information:** the context pack takes only an approved spec, the session's own captures and memory the developer added (`packages/context/src/pack.ts`). Nothing an agent controls may read as an instruction or forge a section (`ISSUE.md` → I-29).
 - **No skip switch:** nothing in the environment makes the hook return early or skip the rules (D-22).
-- **State:** user state under `CTRLPLANE_HOME`, project state under `<project>/.ctrlplane/`. A `:memory:` store writes nothing in the project. Secrets are redacted before anything is stored (`docs/DECISIONS.md` → D-4).
+- **State:** user state under `PROCTORD_HOME`, project state under `<project>/.proctord/`. A `:memory:` store writes nothing in the project. Secrets are redacted before anything is stored (`docs/DECISIONS.md` → D-4).
 - **Exit codes:** a command that fails exits non-zero (`ISSUE.md` → I-39).
 - **File races:** no `existsSync` followed by a read or write of the same path (`ISSUE.md` → I-50).
-- **Tests:** own `mkdtemp` folder; servers and daemons stopped in `finally`; `CTRLPLANE_HOME` points into the temp folder when the CLI is spawned; a bug fix has a `regression: ...` test that fails on the old code; every package keeps a test file that declares a test.
+- **Tests:** own `mkdtemp` folder; servers and daemons stopped in `finally`; `PROCTORD_HOME` points into the temp folder when the CLI is spawned; a bug fix has a `regression: ...` test that fails on the old code; every package keeps a test file that declares a test.
 - **Workflows:** every `uses:` is pinned to a 40-character SHA with the version in a comment.
 - **Docs:** old `docs/DECISIONS.md` entries are not edited; no doc now contradicts the code; a bug fix has its `ISSUE.md` entry.
 - **Comments:** only a non-obvious reason, one sentence, no narration of the change.

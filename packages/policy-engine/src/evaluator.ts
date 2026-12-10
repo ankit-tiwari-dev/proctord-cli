@@ -67,7 +67,7 @@ const warned = new Set<string>();
 function warnOnce(message: string): void {
   if (warned.has(message)) return;
   warned.add(message);
-  process.stderr.write(`[ctrlplane policy] ${message}\n`);
+  process.stderr.write(`[proctord policy] ${message}\n`);
 }
 
 export class PolicyEngine {

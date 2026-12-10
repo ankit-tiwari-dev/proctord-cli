@@ -67,7 +67,7 @@ async function chooseModel(io: SetupIO, suggestions: readonly string[]): Promise
 }
 
 /**
- * The interactive `ctrlplane supervisor setup`: it offers Claude Code when it is installed (no key needed), an API
+ * The interactive `proctord supervisor setup`: it offers Claude Code when it is installed (no key needed), an API
  * key otherwise or on request, or rules only. The returned profile is not saved yet.
  */
 export async function runSetupWizard(
@@ -128,7 +128,7 @@ export async function runSetupWizard(
 
   const source = await io.choose("Where should the key come from?", [
     {
-      label: "Save it in $CTRLPLANE_HOME/credentials.json (default: coding agents are never given it)",
+      label: "Save it in $PROCTORD_HOME/credentials.json (default: coding agents are never given it)",
       value: "file",
     },
     {

@@ -13,7 +13,7 @@ test("File classifier correctly identifies file types", () => {
   assert.equal(isSensitiveFile("secrets/private.pem"), true);
   assert.equal(isSensitiveFile("src/index.ts"), false);
 
-  assert.equal(classifyFile(".ctrlplane/spec.md"), "CTRLPLANE_FILE");
+  assert.equal(classifyFile(".proctord/spec.md"), "PROCTORD_FILE");
   assert.equal(classifyFile("package.json"), "CONFIG_FILE");
   assert.equal(classifyFile("src/components/Button.tsx"), "SOURCE_FILE");
 });

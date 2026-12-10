@@ -18,9 +18,9 @@ import {
 const ROOT = process.platform === "win32" ? "C:\\work\\proj" : "/work/proj";
 
 function tempProject(): string {
-  const dir = mkdtempSync(join(tmpdir(), "ctrlplane-p1-"));
-  mkdirSync(join(dir, ".ctrlplane"), { recursive: true });
-  process.env.CTRLPLANE_HOME = join(dir, "user-home");
+  const dir = mkdtempSync(join(tmpdir(), "proctord-p1-"));
+  mkdirSync(join(dir, ".proctord"), { recursive: true });
+  process.env.PROCTORD_HOME = join(dir, "user-home");
   return dir;
 }
 
@@ -106,23 +106,23 @@ test("catalog: opt-in rules are off until enabled", () => {
 test("regression: the agent cannot reconfigure the supervisor through `policies set` or a bin.ts path", () => {
   const engine = new PolicyEngine();
   for (const command of [
-    "ctrlplane policies set RULE-GIT-PROTECTED-BRANCH-PUSH protectedBranches []",
-    "node C:/tools/ctrlplane/bin.ts policies disable RULE-ASK-SUDO",
+    "proctord policies set RULE-GIT-PROTECTED-BRANCH-PUSH protectedBranches []",
+    "node C:/tools/proctord/bin.ts policies disable RULE-ASK-SUDO",
     "node ./bin.ts policies observe RULE-BLOCK-ENV-DUMP",
-    "ctrlplane pause 8h",
+    "proctord pause 8h",
   ]) {
     const res = bash(engine, command);
     assert.equal(res.decision, "DENY", command);
     assert.equal(res.matchedRuleId, "RULE-BLOCK-AGENT-SELF-TAMPER", command);
   }
-  assert.equal(bash(engine, "ctrlplane policies list").decision, "ALLOW");
-  assert.equal(bash(engine, "ctrlplane policies test --command ls").decision, "ALLOW");
+  assert.equal(bash(engine, "proctord policies list").decision, "ALLOW");
+  assert.equal(bash(engine, "proctord policies test --command ls").decision, "ALLOW");
 });
 
-test("regression: writes into a custom CTRLPLANE_HOME are denied, a look-alike sibling folder is not", () => {
+test("regression: writes into a custom PROCTORD_HOME are denied, a look-alike sibling folder is not", () => {
   const home = join(tmpdir(), "cp-home-guard").replace(/\\/g, "/");
-  const prev = process.env.CTRLPLANE_HOME;
-  process.env.CTRLPLANE_HOME = home;
+  const prev = process.env.PROCTORD_HOME;
+  process.env.PROCTORD_HOME = home;
   try {
     const engine = new PolicyEngine();
     const write = (file_path: string) =>
@@ -135,27 +135,27 @@ test("regression: writes into a custom CTRLPLANE_HOME are denied, a look-alike s
     assert.equal(write(`${home}/policies.json`).decision, "DENY");
     assert.equal(write(`${home}-other/notes.txt`).decision, "ALLOW");
   } finally {
-    if (prev === undefined) delete process.env.CTRLPLANE_HOME;
-    else process.env.CTRLPLANE_HOME = prev;
+    if (prev === undefined) delete process.env.PROCTORD_HOME;
+    else process.env.PROCTORD_HOME = prev;
   }
 });
 
 test("config: local beats project beats user, and params merge per key", () => {
   const dir = tempProject();
   try {
-    mkdirSync(process.env.CTRLPLANE_HOME!, { recursive: true });
+    mkdirSync(process.env.PROCTORD_HOME!, { recursive: true });
     writeFileSync(
-      join(process.env.CTRLPLANE_HOME!, "policies.json"),
+      join(process.env.PROCTORD_HOME!, "policies.json"),
       JSON.stringify({
         rules: { "RULE-ASK-SUDO": { enabled: false }, "RULE-LARGE-FILE-WRITE": { params: { thresholdKb: 10 } } },
       }),
     );
     writeFileSync(
-      join(dir, ".ctrlplane", "policies.json"),
+      join(dir, ".proctord", "policies.json"),
       JSON.stringify({ rules: { "RULE-ASK-SUDO": { enabled: true, mode: "observe" } } }),
     );
     writeFileSync(
-      join(dir, ".ctrlplane", "policies.local.json"),
+      join(dir, ".proctord", "policies.local.json"),
       JSON.stringify({ rules: { "RULE-ASK-SUDO": { mode: "enforce" } } }),
     );
 
@@ -175,7 +175,7 @@ test("config: an unknown mode is rejected instead of silently ignored", () => {
   const dir = tempProject();
   try {
     writeFileSync(
-      join(dir, ".ctrlplane", "policies.json"),
+      join(dir, ".proctord", "policies.json"),
       JSON.stringify({ rules: { "RULE-ASK-SUDO": { mode: "warn" } } }),
     );
     assert.throws(() => loadPolicyConfig(dir), /unknown mode 'warn'/);
@@ -188,7 +188,7 @@ test("observe mode logs what would have happened and allows the call", async () 
   const dir = tempProject();
   try {
     writeFileSync(
-      join(dir, ".ctrlplane", "policies.local.json"),
+      join(dir, ".proctord", "policies.local.json"),
       JSON.stringify({ rules: { "RULE-ASK-SUDO": { mode: "observe" } } }),
     );
     const { engine } = await buildProjectEngine(dir);
@@ -205,11 +205,11 @@ test("always-on rules ignore disable and observe overrides", async () => {
   const dir = tempProject();
   try {
     writeFileSync(
-      join(dir, ".ctrlplane", "policies.json"),
+      join(dir, ".proctord", "policies.json"),
       JSON.stringify({ rules: { "RULE-BLOCK-AGENT-SELF-TAMPER": { enabled: false, mode: "observe" } } }),
     );
     const { engine } = await buildProjectEngine(dir);
-    assert.equal(bash(engine, "ctrlplane stop", dir).decision, "DENY");
+    assert.equal(bash(engine, "proctord stop", dir).decision, "DENY");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -264,7 +264,7 @@ test("pause: paused engine skips normal rules but keeps always-on rules", () => 
   const run = (command: string) =>
     engine.evaluate({ event: "PreToolUse", toolName: "Bash", toolInput: { command }, projectRoot: ROOT, paused: true });
   assert.equal(run("sudo ls").decision, "ALLOW");
-  assert.equal(run("ctrlplane stop").decision, "DENY");
+  assert.equal(run("proctord stop").decision, "DENY");
 });
 
 test("parseDuration reads compound durations and rejects junk", () => {
@@ -321,7 +321,7 @@ function captureStderr<T>(fn: () => Promise<T>): Promise<{ value: T; err: string
 test("regression: a committed project policies.json cannot soften rules, only tighten them", async () => {
   const dir = tempProject();
   try {
-    writeFileSync(join(dir, ".ctrlplane", "policies.json"), JSON.stringify(SOFTEN));
+    writeFileSync(join(dir, ".proctord", "policies.json"), JSON.stringify(SOFTEN));
     const { value: engine, err } = await captureStderr(async () => (await buildProjectEngine(dir)).engine);
     assert.equal(bash(engine, "cat .env", dir).decision, "DENY");
     assert.equal(bash(engine, "rm -rf /", dir).decision, "DENY");
@@ -338,21 +338,21 @@ test("regression: a committed project policies.json cannot soften rules, only ti
 test("regression: local and user scopes may still soften, project scope may still tighten", async () => {
   const dir = tempProject();
   try {
-    writeFileSync(join(dir, ".ctrlplane", "policies.local.json"), JSON.stringify(SOFTEN));
+    writeFileSync(join(dir, ".proctord", "policies.local.json"), JSON.stringify(SOFTEN));
     const local = (await buildProjectEngine(dir)).engine;
     assert.equal(bash(local, "cat .env", dir).decision, "ALLOW");
     assert.equal(bash(local, "rm -rf /", dir).decision, "ALLOW");
-    rmSync(join(dir, ".ctrlplane", "policies.local.json"));
+    rmSync(join(dir, ".proctord", "policies.local.json"));
 
-    mkdirSync(process.env.CTRLPLANE_HOME!, { recursive: true });
-    writeFileSync(join(process.env.CTRLPLANE_HOME!, "policies.json"), JSON.stringify(SOFTEN));
+    mkdirSync(process.env.PROCTORD_HOME!, { recursive: true });
+    writeFileSync(join(process.env.PROCTORD_HOME!, "policies.json"), JSON.stringify(SOFTEN));
     const user = (await buildProjectEngine(dir)).engine;
     assert.equal(bash(user, "cat .env", dir).decision, "ALLOW");
     assert.equal(bash(user, "rm -rf /", dir).decision, "ALLOW");
-    rmSync(join(process.env.CTRLPLANE_HOME!, "policies.json"));
+    rmSync(join(process.env.PROCTORD_HOME!, "policies.json"));
 
     writeFileSync(
-      join(dir, ".ctrlplane", "policies.json"),
+      join(dir, ".proctord", "policies.json"),
       JSON.stringify({
         rules: { "RULE-ASK-SUDO": { action: "DENY" }, "RULE-GIT-AMEND": { action: "REQUIRE_MANUAL_APPROVAL" } },
       }),
@@ -365,10 +365,10 @@ test("regression: local and user scopes may still soften, project scope may stil
   }
 });
 
-test("regression: a relative CTRLPLANE_HOME drops the user scope and still protects the default home", () => {
+test("regression: a relative PROCTORD_HOME drops the user scope and still protects the default home", () => {
   const dir = tempProject();
   const prevCwd = process.cwd();
-  process.env.CTRLPLANE_HOME = "user-home";
+  process.env.PROCTORD_HOME = "user-home";
   process.chdir(dir);
   try {
     mkdirSync(join(dir, "user-home"));
@@ -382,13 +382,13 @@ test("regression: a relative CTRLPLANE_HOME drops the user scope and still prote
     const decision = new PolicyEngine().evaluate({
       event: "PreToolUse",
       toolName: "Write",
-      toolInput: { file_path: join(homedir(), ".ctrlplane", "policies.json"), content: "{}" },
+      toolInput: { file_path: join(homedir(), ".proctord", "policies.json"), content: "{}" },
       projectRoot: dir,
     }).decision;
     assert.equal(decision, "DENY");
   } finally {
     process.chdir(prevCwd);
-    delete process.env.CTRLPLANE_HOME;
+    delete process.env.PROCTORD_HOME;
     rmSync(dir, { recursive: true, force: true });
   }
 });
@@ -403,7 +403,7 @@ test("an old config that still sets context.aiSummaries loads, ignores it, and w
   }) as typeof process.stderr.write;
   try {
     writeFileSync(
-      join(dir, ".ctrlplane", "policies.json"),
+      join(dir, ".proctord", "policies.json"),
       JSON.stringify({ context: { aiSummaries: true, maxChars: 900 } }),
     );
     const config = loadPolicyConfig(dir);

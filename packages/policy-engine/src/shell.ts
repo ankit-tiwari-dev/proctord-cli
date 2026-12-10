@@ -390,7 +390,7 @@ export function tokenize(cmd: string): string[] {
 // ---------------------------------------------------------------------------
 // Programs and wrappers
 
-/** `/bin/rm` → `rm`, `C:\Windows\System32\cmd.exe` → `cmd`, `\rm` → `rm`, `CTRLPLANE.cmd` → `ctrlplane`. */
+/** `/bin/rm` → `rm`, `C:\Windows\System32\cmd.exe` → `cmd`, `\rm` → `rm`, `PROCTORD.cmd` → `proctord`. */
 export function normalizeProgram(token: string): string {
   const t = token.replace(/\\/g, "/");
   const base = t.slice(t.lastIndexOf("/") + 1);

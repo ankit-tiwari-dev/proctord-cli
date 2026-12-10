@@ -47,7 +47,7 @@ function fake(...outputs: unknown[]) {
 }
 
 function repo(): string {
-  const root = mkdtempSync(join(tmpdir(), "ctrlplane-verify-"));
+  const root = mkdtempSync(join(tmpdir(), "proctord-verify-"));
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root, stdio: "ignore" });
   git("init", "-q");
   git("config", "user.email", "t@example.invalid");
@@ -70,14 +70,14 @@ test("the work is the diff since the session began, new files included; secrets 
     writeFileSync(join(root, "a.ts"), "export const a = 2;\n");
     writeFileSync(join(root, "b.ts"), "export const b = 1;\n");
     writeFileSync(join(root, ".env"), "TOKEN=secret-value\n");
-    mkdirSync(join(root, ".ctrlplane"));
-    writeFileSync(join(root, ".ctrlplane", "x.json"), "{}");
+    mkdirSync(join(root, ".proctord"));
+    writeFileSync(join(root, ".proctord", "x.json"), "{}");
     const work = turnWork(root, base);
     assert.match(work?.diff ?? "", /\+export const a = 2;/);
     assert.match(work?.diff ?? "", /b\.ts[\s\S]*\+export const b = 1;/);
     assert.deepEqual(work?.newFiles, ["changed .env (not sent: may hold secrets)"]);
     assert.equal(work?.diff.includes("secret-value"), false);
-    assert.equal(work?.diff.includes(".ctrlplane"), false);
+    assert.equal(work?.diff.includes(".proctord"), false);
     assert.notEqual(work?.hash, clean?.hash);
 
     // A commit inside the session is still part of its work.
@@ -100,7 +100,7 @@ test("the stop block count starts again with each developer prompt", () => {
 test("the question check calls the model only for a reply that asks something, and needs a source", async () => {
   assert.equal(mayAskQuestion("Done: the export works."), false);
   assert.equal(mayAskQuestion("Should the export use CSV or JSON?"), true);
-  const root = mkdtempSync(join(tmpdir(), "ctrlplane-verify-"));
+  const root = mkdtempSync(join(tmpdir(), "proctord-verify-"));
   try {
     const opts = { projectRoot: root, profile: PROFILE };
     const none = fake();

@@ -15,7 +15,7 @@ const DECISIONS = new Set(["ALLOW", "DENY", "INSTRUCT", "REQUIRE_MANUAL_APPROVAL
 
 /** CI fails closed when supervision cannot be confirmed. */
 export function isCiMode(): boolean {
-  return process.env.CTRLPLANE_MODE === "ci" || process.env.CI === "true";
+  return process.env.PROCTORD_MODE === "ci" || process.env.CI === "true";
 }
 
 /**
@@ -27,7 +27,7 @@ function unavailable(isCi: boolean, reason: string, latencyMs = 0): HookVerdictR
     return {
       decision: "DENY",
       exitCode: 2,
-      stderrMessage: `[ctrlplane error] ${reason}. CI mode fails close.`,
+      stderrMessage: `[proctord error] ${reason}. CI mode fails close.`,
       matchedRuleId: DAEMON_UNAVAILABLE,
       latencyMs,
     };
@@ -35,7 +35,7 @@ function unavailable(isCi: boolean, reason: string, latencyMs = 0): HookVerdictR
   return {
     decision: "ALLOW",
     exitCode: 0,
-    stderrMessage: `[ctrlplane warning] ${reason}, failing open.`,
+    stderrMessage: `[proctord warning] ${reason}, failing open.`,
     matchedRuleId: DAEMON_UNAVAILABLE,
     latencyMs,
   };
@@ -64,14 +64,14 @@ export async function dispatchHook(
       return {
         decision: "DENY",
         exitCode: 2,
-        stderrMessage: "[ctrlplane error] Supervisor daemon is not running. CI mode requires fail-close.",
+        stderrMessage: "[proctord error] Supervisor daemon is not running. CI mode requires fail-close.",
         latencyMs: 0,
       };
     }
     return {
       decision: "ALLOW",
       exitCode: 0,
-      stderrMessage: "[ctrlplane warning] Supervisor daemon is not running, failing open.",
+      stderrMessage: "[proctord warning] Supervisor daemon is not running, failing open.",
       matchedRuleId: DAEMON_UNAVAILABLE,
       latencyMs: 0,
     };

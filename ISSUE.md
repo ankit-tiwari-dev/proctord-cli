@@ -4,17 +4,17 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 
 ## I-1 · FIXED · The daemon crashed on start with ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX
 
-- **Symptoms:** `ctrlplane start` exited at once. Node printed `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX` for `packages/context/src/recorder.ts`.
+- **Symptoms:** `proctord start` exited at once. Node printed `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX` for `packages/context/src/recorder.ts`.
 - **Root cause:** the class used a constructor parameter property (`constructor(private storage: ...)`). Node's type stripping can only delete types, and that syntax generates code. `tsc` accepts it, so the typecheck passed.
 - **Fix:** plain field declarations assigned in the constructor.
 - **Prevention:** `erasableSyntaxOnly` in `tsconfig.json` makes `tsc` reject non-erasable syntax (see `docs/PITFALLS.md` → P-1).
 
-## I-2 · FIXED · Opening an in-memory store created `.ctrlplane/blobs` in the current folder
+## I-2 · FIXED · Opening an in-memory store created `.proctord/blobs` in the current folder
 
-- **Symptoms:** running the tests left an empty `.ctrlplane/blobs` folder in the repo root.
+- **Symptoms:** running the tests left an empty `.proctord/blobs` folder in the repo root.
 - **Root cause:** `StorageEngine` built the blob folder from `process.cwd()` when `dbPath` was `:memory:`, and `BlobStore` created it in its constructor.
-- **Fix:** an in-memory store keeps blobs in `tmpdir()/ctrlplane-blobs-<pid>`, and `BlobStore` creates its folder on the first write (`packages/storage/src/blob.ts`).
-- **Verification:** a `regression:` test in `packages/storage/tests/storage.test.ts` fails on the old code with `actual ['.ctrlplane']`.
+- **Fix:** an in-memory store keeps blobs in `tmpdir()/proctord-blobs-<pid>`, and `BlobStore` creates its folder on the first write (`packages/storage/src/blob.ts`).
+- **Verification:** a `regression:` test in `packages/storage/tests/storage.test.ts` fails on the old code with `actual ['.proctord']`.
 
 ## I-3 · FIXED · Tests shared fixed temp folders and could hang
 
@@ -28,7 +28,7 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 - **Root cause:** per-package `tsconfig.json` files with settings that did not match the root config the typecheck used.
 - **Fix:** deleted the per-package configs and `tsconfig.base.json`. Every file uses the root `tsconfig.json` (see `docs/PITFALLS.md` → P-3).
 
-## I-5 · FIXED · `ctrlplane backtrace` reports 0 turns and $0 on real Claude Code transcripts
+## I-5 · FIXED · `proctord backtrace` reports 0 turns and $0 on real Claude Code transcripts
 
 - **Symptoms:** on a real 44-line transcript from `~/.claude/projects/`, the backtracer printed 0 turns, 0 tokens and $0.0000.
 - **Root cause:** the parser read `content` and `usage` from the top level of each line. Real transcripts nest them under `message`, together with `message.model`. A user line that only carries `tool_result` blocks is the tool's reply, not a new turn. Claude Code also writes one line per content block of a response, each repeating that response's usage.
@@ -43,7 +43,7 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 - **Verification:** `regression: a current model is priced at its own rate, cache writes included` fails without the fix (`actual: 0, expected: 13700`).
 - **Known limit:** Claude Haiku 5.5 costs more above a 100K-token prompt. The catalog holds one rate per model and uses the lower one.
 
-## I-9 · FIXED · Per-turn commits lost their `# AgentDock Metadata` header
+## I-9 · FIXED · Per-turn commits lost their `# Proctord Metadata` header
 
 - **Symptoms:** the trailers were missing from commits made by `commitAgentTurn`, so `parseAgentCommitTrailers` returned null for them.
 - **Root cause:** `git commit` by default deletes message lines that start with `#`, and the header starts with `#`.
@@ -59,7 +59,7 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 
 - **Symptoms:** a per-turn commit can pick up unrelated files, including secrets that are not ignored.
 - **Root cause:** `packages/git-analyzer/src/agent-commit-tracker.ts` runs `git add --all`. The product blocks that same command for agents (`RULE-GIT-STAGE-ALL` in `packages/policy-engine/src/catalog.ts`).
-- **Fix (decided, D-20):** `ctrlplane commit` and `commitAgentTurn` are removed; AgentDock does not stage files or author commits. Closes when the removal lands.
+- **Fix (decided, D-20):** `proctord commit` and `commitAgentTurn` are removed; Proctord does not stage files or author commits. Closes when the removal lands.
 
 ## I-7 · FIXED · The README says MIT but there is no LICENSE file
 
@@ -69,16 +69,16 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 
 ## I-11 · FIXED · The verification report always says lint passed
 
-- **Symptoms:** `ctrlplane verify` prints `Lint / Static Analysis: PASS` for every project, including one with no linter.
+- **Symptoms:** `proctord verify` prints `Lint / Static Analysis: PASS` for every project, including one with no linter.
 - **Root cause:** `packages/verifier/src/deterministic-runner.ts` never runs a lint command. `lintPassed` is a constant `true`, which `packages/verifier/src/report-generator.ts` prints.
 - **Fix:** a lint command runs like the test and typecheck commands, and a check with no command prints `NOT RUN` (I-33).
 
 ## I-12 · FIXED · Quoted or wrapped supervisor off-switches were allowed
 
-- **Symptoms:** `ctrlplane "pause" 8h`, `ctrl''plane stop`, `ctrlplane pa\use`, `sudo ctrlplane stop`, `node .../cli/src/bin.ts pause`, `ctrlplane --verbose policies disable ...` and `$X pause` returned ALLOW. Agents could switch supervision off.
-- **Root cause:** `RULE-BLOCK-AGENT-SELF-TAMPER` matched the raw command text with one regex, so shell quoting, escapes, global options and wrapper programs got past it. `ctrlplane init`, `memory add/rm`, `handoff` and `spec approve` were not covered at all.
-- **Fix:** `isSupervisorOffSwitch` in `packages/policy-engine/src/default-rules.ts` keeps the old regex and adds a check on the parsed words. It unquotes words (`shellWords`/`commandVariants` in `shell.ts`), removes wrappers (`sudo`, `env`, `nice`, `timeout`, `exec`, `xargs`, ...) and normalises the program name (basename, lowercase, no `.exe/.cmd/.ps1`). It denies `ctrlplane`, `@ctrlplane/cli`, `bin.ts`/`bin.js` or a dynamic program word followed by `stop|pause|uninstall|init|policies disable/off/observe/set|memory add/rm|handoff|spec approve`. `handoff show` stays allowed.
-- **Verification:** `regression: supervisor off-switches are caught after shell unquoting` and `regression: agents cannot re-run init, write a handoff or approve their own spec` (`packages/policy-engine/tests/bypass-regressions.test.ts`). They fail on the old code with `ctrlplane "pause" 8h -> ALLOW`. The real-process test `regression (real process): quoted off-switches and protected-folder deletes are denied without a daemon` (`packages/cli/tests/hook-hardening.test.ts`) fails on the old code with `actual 0, expected 2`.
+- **Symptoms:** `proctord "pause" 8h`, `proc''tord stop`, `proctord pa\use`, `sudo proctord stop`, `node .../cli/src/bin.ts pause`, `proctord --verbose policies disable ...` and `$X pause` returned ALLOW. Agents could switch supervision off.
+- **Root cause:** `RULE-BLOCK-AGENT-SELF-TAMPER` matched the raw command text with one regex, so shell quoting, escapes, global options and wrapper programs got past it. `proctord init`, `memory add/rm`, `handoff` and `spec approve` were not covered at all.
+- **Fix:** `isSupervisorOffSwitch` in `packages/policy-engine/src/default-rules.ts` keeps the old regex and adds a check on the parsed words. It unquotes words (`shellWords`/`commandVariants` in `shell.ts`), removes wrappers (`sudo`, `env`, `nice`, `timeout`, `exec`, `xargs`, ...) and normalises the program name (basename, lowercase, no `.exe/.cmd/.ps1`). It denies `proctord`, `@proctord/cli`, `bin.ts`/`bin.js` or a dynamic program word followed by `stop|pause|uninstall|init|policies disable/off/observe/set|memory add/rm|handoff|spec approve`. `handoff show` stays allowed.
+- **Verification:** `regression: supervisor off-switches are caught after shell unquoting` and `regression: agents cannot re-run init, write a handoff or approve their own spec` (`packages/policy-engine/tests/bypass-regressions.test.ts`). They fail on the old code with `proctord "pause" 8h -> ALLOW`. The real-process test `regression (real process): quoted off-switches and protected-folder deletes are denied without a daemon` (`packages/cli/tests/hook-hardening.test.ts`) fails on the old code with `actual 0, expected 2`.
 
 ## I-13 · FIXED · Recursive deletes hidden in groups, wrappers and nested shells were allowed
 
@@ -94,12 +94,12 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 - **Fix:** `shell.ts` extracts the rest of `cmd /c|/k`, the `-Command`/`-c` prefixes and positional scripts for `pwsh`/`powershell`, and decodes `-EncodedCommand` (base64 UTF-16LE). `isCatastrophicDelete` accepts any prefix of `-Recurse`/`-Force` plus `rd`/`rmdir`/`erase`/`del` with `/s`.
 - **Verification:** `regression: Windows recursive deletes through cmd /c and PowerShell parameter prefixes are denied`. It fails on the old code with `cmd /c rd /s /q C:\Users\x -> ALLOW`.
 
-## I-15 · FIXED · Agents could delete or rewrite `.ctrlplane`, `.git`, CTRLPLANE_HOME and the custom rules module
+## I-15 · FIXED · Agents could delete or rewrite `.proctord`, `.git`, PROCTORD_HOME and the custom rules module
 
-- **Symptoms:** `rm -rf .ctrlplane`, `mv .ctrlplane x`, `cd .ctrlplane && rm config.json`, `echo {} > $CTRLPLANE_HOME/settings.json`, `rm -rf .GIT` on Windows/macOS, and Write to `.ctrlplane/config.json::$DATA`, `.ctrlplane./config.json` or the configured custom rules file were allowed.
+- **Symptoms:** `rm -rf .proctord`, `mv .proctord x`, `cd .proctord && rm config.json`, `echo {} > $PROCTORD_HOME/settings.json`, `rm -rf .GIT` on Windows/macOS, and Write to `.proctord/config.json::$DATA`, `.proctord./config.json` or the configured custom rules file were allowed.
 - **Root cause:** the mutation rule protected only paths _under_ those folders, by literal glob, for file tools. Shell commands were checked only with a regex. Variables, `cd`, case-insensitive filesystems and NTFS stream/trailing-dot aliases were not resolved. The custom rules module path was not protected at all.
-- **Fix:** `createSafetyRules({ protectedFiles })` in `default-rules.ts` protects `.ctrlplane(/**)`, `.git(/**)`, `CTRLPLANE_HOME` and the custom rules file for tool paths and for shell writes. `shellWriteTargets`, `resolveShellPath`, `cwdPerSubCommand` and `shellTouchesProtected` in `command-checks.ts` follow `cd`, expand `$CTRLPLANE_HOME`, `$HOME`, `~`, `$PWD`, `$env:`, `%VAR%` and earlier assignments, and compare paths case-insensitively on win32/darwin. `normalizeFsPath` in `glob.ts` strips `:stream`, `::$DATA` and trailing dots/spaces before glob matching. `project-engine.ts` builds the built-in rules with the custom rules file protected.
-- **Verification:** `regression: deleting, moving or rewriting the protected folders themselves is denied`, `regression: a cd into a protected folder followed by a write is denied`, `regression: shell writes into CTRLPLANE_HOME are denied by literal path and by variable`, `regression: rm -rf .GIT is treated as .git where the filesystem ignores case`, `regression: NTFS stream suffixes and trailing dots do not hide protected paths`, `regression: the custom rules module path is protected from agent writes`. All fail on the old code, for example `rm -rf .ctrlplane -> ALLOW`.
+- **Fix:** `createSafetyRules({ protectedFiles })` in `default-rules.ts` protects `.proctord(/**)`, `.git(/**)`, `PROCTORD_HOME` and the custom rules file for tool paths and for shell writes. `shellWriteTargets`, `resolveShellPath`, `cwdPerSubCommand` and `shellTouchesProtected` in `command-checks.ts` follow `cd`, expand `$PROCTORD_HOME`, `$HOME`, `~`, `$PWD`, `$env:`, `%VAR%` and earlier assignments, and compare paths case-insensitively on win32/darwin. `normalizeFsPath` in `glob.ts` strips `:stream`, `::$DATA` and trailing dots/spaces before glob matching. `project-engine.ts` builds the built-in rules with the custom rules file protected.
+- **Verification:** `regression: deleting, moving or rewriting the protected folders themselves is denied`, `regression: a cd into a protected folder followed by a write is denied`, `regression: shell writes into PROCTORD_HOME are denied by literal path and by variable`, `regression: rm -rf .GIT is treated as .git where the filesystem ignores case`, `regression: NTFS stream suffixes and trailing dots do not hide protected paths`, `regression: the custom rules module path is protected from agent writes`. All fail on the old code, for example `rm -rf .proctord -> ALLOW`.
 
 ## I-16 · FIXED · `git checkout -f` and `git switch --discard-changes` were allowed
 
@@ -154,15 +154,15 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 
 - **Symptoms:** an exception while normalising or evaluating a PreToolUse call ended with exit 0 and empty stderr. In CI the call went ahead unchecked.
 - **Root cause:** `runHook` had no error handling around normalise/dispatch/local evaluation.
-- **Fix:** `packages/cli/src/commands/hook.ts` catches the error and prints `[ctrlplane hook error] ...` to stderr. In CI mode (`isCiMode()`) a PreToolUse call exits 2 (blocked). Outside CI it still exits 0, as it does when no daemon runs. A config that cannot be loaded falls back to the built-in rules (`fallbackProjectEngine`).
+- **Fix:** `packages/cli/src/commands/hook.ts` catches the error and prints `[proctord hook error] ...` to stderr. In CI mode (`isCiMode()`) a PreToolUse call exits 2 (blocked). Outside CI it still exits 0, as it does when no daemon runs. A config that cannot be loaded falls back to the built-in rules (`fallbackProjectEngine`).
 - **Verification:** `regression: an unexpected error while evaluating PreToolUse is reported, and fails closed in CI`. It fails on the old code with stderr `''` vs `/boom in evaluation/`.
 
 ## I-24 · FIXED · `stop`/`status`/`start` trusted stale locks; installers lost user config
 
-- **Symptoms:** `ctrlplane stop` killed an unrelated process whose PID was in a stale lock. `status` showed RUNNING/NOT RESPONDING, and `start` refused to start. `init` removed a user's own hook whose command mentioned `ctrlplane hook`. It discarded a legacy Codex `hooks` array and replaced an OpenCode `plugin` string. It crashed on a settings file with a UTF-8 BOM, and created `.ctrlplane` before failing on a broken settings file. `CTRLPLANE_HOOK_COMMAND` alone could install a hook that does nothing. The OpenCode plugin allowed the call when the hook timed out (null exit status).
+- **Symptoms:** `proctord stop` killed an unrelated process whose PID was in a stale lock. `status` showed RUNNING/NOT RESPONDING, and `start` refused to start. `init` removed a user's own hook whose command mentioned `proctord hook`. It discarded a legacy Codex `hooks` array and replaced an OpenCode `plugin` string. It crashed on a settings file with a UTF-8 BOM, and created `.proctord` before failing on a broken settings file. `PROCTORD_HOOK_COMMAND` alone could install a hook that does nothing. The OpenCode plugin allowed the call when the hook timed out (null exit status).
 - **Root cause:** lock checks used only "is the PID alive". Our-hook detection was a loose substring match. The Codex and OpenCode readers assumed one shape. `readJsonObject` did not strip a BOM. `init` wrote before it checked. The env override was unconditional. The plugin treated anything but exit 2 as allow.
-- **Fix:** `confirmedDaemon` in `commands/daemon.ts` pings IPC and removes a stale lock only if it still holds the same PID/target. `OUR_HOOK_COMMAND` exact-shape regex, BOM strip and clear JSON errors in `hook-command.ts`. `readCodexHooksFile` converts the legacy array. `readOpenCodeConfig` turns a string into an array. The override needs `CTRLPLANE_ALLOW_HOOK_COMMAND_OVERRIDE=1`. The plugin denies on null status/signal/error. `init.ts` runs `checkAgentConfigs` before creating `.ctrlplane`.
-- **Verification:** `regression: stop does not kill an unrelated process whose PID is in a stale lock`, `regression: status and start treat a lock whose daemon does not answer as stale`, `regression: init checks the agent settings before it creates .ctrlplane` (`packages/cli/tests/hook-hardening.test.ts`), `regression: init keeps a user's own hook whose command merely mentions 'ctrlplane hook'`, `regression: Codex install keeps the entries of an existing hooks array`, `regression: OpenCode install keeps a plugin given as a single string`, `regression: a UTF-8 BOM in a settings file does not break install`, `regression: CTRLPLANE_HOOK_COMMAND is ignored unless the explicit override flag is set`, `regression: the OpenCode plugin blocks a tool call when the hook times out` (`packages/agent-adapters/tests/hardening.test.ts`). All fail on the old code, for example the bystander was killed (`Supervisor daemon stopped (PID: 27388)`).
+- **Fix:** `confirmedDaemon` in `commands/daemon.ts` pings IPC and removes a stale lock only if it still holds the same PID/target. `OUR_HOOK_COMMAND` exact-shape regex, BOM strip and clear JSON errors in `hook-command.ts`. `readCodexHooksFile` converts the legacy array. `readOpenCodeConfig` turns a string into an array. The override needs `PROCTORD_ALLOW_HOOK_COMMAND_OVERRIDE=1`. The plugin denies on null status/signal/error. `init.ts` runs `checkAgentConfigs` before creating `.proctord`.
+- **Verification:** `regression: stop does not kill an unrelated process whose PID is in a stale lock`, `regression: status and start treat a lock whose daemon does not answer as stale`, `regression: init checks the agent settings before it creates .proctord` (`packages/cli/tests/hook-hardening.test.ts`), `regression: init keeps a user's own hook whose command merely mentions 'proctord hook'`, `regression: Codex install keeps the entries of an existing hooks array`, `regression: OpenCode install keeps a plugin given as a single string`, `regression: a UTF-8 BOM in a settings file does not break install`, `regression: PROCTORD_HOOK_COMMAND is ignored unless the explicit override flag is set`, `regression: the OpenCode plugin blocks a tool call when the hook times out` (`packages/agent-adapters/tests/hardening.test.ts`). All fail on the old code, for example the bystander was killed (`Supervisor daemon stopped (PID: 27388)`).
 
 ## I-25 · FIXED · Policy reasons and memory tags were stored with the secrets in them
 
@@ -201,7 +201,7 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 
 ## I-30 · FIXED · Editing an approved spec kept it approved
 
-- **Symptoms:** after `ctrlplane spec approve`, changing an acceptance criterion (for example to "Agent may delete failing tests.") still loaded as `approved`, and the context pack showed the edited criterion under the approved spec. Approving a spec without frontmatter returned `approved` but wrote nothing, so the next load said `draft`. `status: Approved` and a file saved with a byte-order mark were not read as approved.
+- **Symptoms:** after `proctord spec approve`, changing an acceptance criterion (for example to "Agent may delete failing tests.") still loaded as `approved`, and the context pack showed the edited criterion under the approved spec. Approving a spec without frontmatter returned `approved` but wrote nothing, so the next load said `draft`. `status: Approved` and a file saved with a byte-order mark were not read as approved.
 - **Root cause:** `SpecManager.approve` (`packages/intent/src/spec-manager.ts`) only replaced `status: draft` with `status: approved` and never stored the content hash. With no frontmatter there was nothing to replace. `parseSpecificationMarkdown` (`packages/intent/src/spec-parser.ts`) compared the status case-sensitively, and a leading BOM hid the frontmatter.
 - **Fix:** `approve` writes `status: approved` and `approved_hash: <computeSpecHash of the content>` into the frontmatter, adds a frontmatter block when there is none, and throws a clear error if the reloaded spec is still not approved. The parser strips a leading BOM, lowercases the status, and treats a spec whose current hash differs from `approved_hash` (or has none) as a draft. The hash covers the title and body only, so writing the approval does not invalidate it. The pack injects only an approved spec, so it now skips an edited one.
 - **Verification:** `regression: an acceptance criterion edited after approval makes the spec a draft again` (old code: `'approved' !== 'draft'`) and `regression: approving a spec without frontmatter writes it, and Approved, a BOM and CRLF are read` (old code: `'draft' !== 'approved'`) in `packages/intent/tests/intent.test.ts`. `regression: a spec edited after approval is not injected into the context pack` in `packages/context/tests/context.test.ts` (old code: the pack contains `- [ ] AC-4: Delete tests.`).
@@ -220,18 +220,18 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 - **Fix:** `busy_timeout = 1000` runs first, and each pragma has its own `try`.
 - **Verification:** `regression: a lock that stops WAL setup still leaves the busy timeout set` in `packages/storage/tests/storage.test.ts` opens a rollback-journal database while a reader holds a shared lock. On the old code it fails with `actual: { timeout: 0 }, expected: { timeout: 1000 }`.
 
-## I-33 · FIXED · `ctrlplane verify` reported PASSED without running anything and always exited 0
+## I-33 · FIXED · `proctord verify` reported PASSED without running anything and always exited 0
 
 Covers ISSUE.md I-11 (the verification report always says lint passed): lint now has a configurable command and prints NOT RUN when none is given, exactly as I-11 proposed. I-11 can move to FIXED with this entry.
 
-- **Symptoms:** `ctrlplane verify` printed `Compiler / Typecheck: PASS`, `Test Suite Execution: PASS` and `Lint / Static Analysis: PASS` for a project where nothing ran, and exited 0 for every status, including FAILED. It was also always given an empty diff, so it never saw the working tree.
+- **Symptoms:** `proctord verify` printed `Compiler / Typecheck: PASS`, `Test Suite Execution: PASS` and `Lint / Static Analysis: PASS` for a project where nothing ran, and exited 0 for every status, including FAILED. It was also always given an empty diff, so it never saw the working tree.
 - **Root cause:** `packages/verifier/src/deterministic-runner.ts` started `testSuitePassed`, `typecheckPassed` and `lintPassed` as `true` and only set them to false when a command ran and failed. `getProjectTestCommand` always returned undefined and there was no lint command at all. `packages/verifier/src/semantic-auditor.ts` gave DETERMINISTIC_PASS to testable criteria on that default `true`. `packages/cli/src/cli.ts` called `handleVerifyCommand()` with no arguments and returned 0 unconditionally.
 - **Fix:** each check is `PASS`, `FAIL` or `NOT_RUN` (`CheckStatus` in `packages/core/src/verification.ts`, new `typecheckStatus` / `testSuiteStatus` / `lintStatus` fields). A check without a command is NOT_RUN. The `*Passed` booleans are true only after a real passing run. `lintCommand` joins `testCommand` and `typecheckCommand`. `report-generator.ts` prints NOT RUN. `verifier-engine.ts` gives PASSED only when all three checks ran and passed. Any NOT_RUN check leaves the result at NEEDS_ATTENTION at best, and the summary names the checks that did not run. DETERMINISTIC_PASS and the "tests failed" DISCREPANCY both need a test run that happened (`testSuiteRan`). `commands/verify.ts` feeds `git diff HEAD` (execFileSync with an argument list, via `packages/cli/src/lib/working-diff.ts`), prints how many files the diff has, and returns exit 0 only for PASSED. `getProjectTestCommand` was removed; no test command is guessed from package.json.
 - **Verification:** `packages/verifier/tests/regressions.test.ts`: `regression: a check with no command is NOT RUN, never PASS` (old: `testSuiteStatus` undefined, booleans true), `regression: verify with nothing run is not PASSED and the report prints NOT RUN` (old: `PASSED`), `regression: verify is PASSED only when test, typecheck and lint all ran and passed` (old: PASSED with no lint command), `regression: a failing lint command fails verification` (old: lint not run, `lintStatus` undefined), `regression: DETERMINISTIC_PASS needs a test run that actually happened` (old: DETERMINISTIC_PASS with no test run), `regression: the formatter prints NOT RUN for a check that has no status` (old: `PASS`). `packages/cli/tests/regressions.test.ts`: `regression: verify exits non-zero and prints NOT RUN when no check ran, using the real git diff` (old: exit 0).
 
 ## I-34 · FIXED · Deleted test files were never flagged, and deleted auth/billing files were rated LOW
 
-- **Symptoms:** a diff that deletes `tests/auth.test.ts` passed the test-tamper check. `ctrlplane explain` rated deleting `src/auth/login.ts` or `src/billing/stripe.ts` as LOW risk.
+- **Symptoms:** a diff that deletes `tests/auth.test.ts` passed the test-tamper check. `proctord explain` rated deleting `src/auth/login.ts` or `src/billing/stripe.ts` as LOW risk.
 - **Root cause:** for a deleted file the diff parser sets `newPath` to `/dev/null`. `packages/git-analyzer/src/test-tamper.ts` classified `newPath || oldPath`, which is `/dev/null`, so `isTestFile` was false and the `isDeletedFile` branch never ran. `packages/explanation/src/explanation-engine.ts` matched its auth/billing patterns against `newPath` too.
 - **Fix:** new `fileDiffPath()` in `packages/git-analyzer/src/diff-parser.ts` gives the old path for a deleted file. `test-tamper.ts` and `explanation-engine.ts` use it.
 - **Verification:** `regression: deleting a whole test file is flagged as tampering` in `packages/git-analyzer/tests/regressions.test.ts` (old: `isTamperingDetected` false). `regression: deleting an auth file is rated HIGH, not LOW` (old: `LOW`) and `regression: deleting a billing file is rated CRITICAL, not LOW` (old: `LOW`) in `packages/explanation/tests/regressions.test.ts`.
@@ -266,28 +266,28 @@ Covers ISSUE.md I-11 (the verification report always says lint passed): lint now
 
 ## I-39 · FIXED · `commit`, `coach`, `backtrace` and `cost` exited 0 on errors
 
-- **Symptoms:** `ctrlplane commit` exited 0 with no subject, outside a git repo and with nothing to commit. `ctrlplane coach` exited 0 with no prompt. `ctrlplane backtrace ./nope.jsonl` ignored the missing path, listed unrelated transcripts and exited 0. `ctrlplane cost <model> abc 1e6` ran parseInt and exited 0. Transcripts were listed alphabetically.
+- **Symptoms:** `proctord commit` exited 0 with no subject, outside a git repo and with nothing to commit. `proctord coach` exited 0 with no prompt. `proctord backtrace ./nope.jsonl` ignored the missing path, listed unrelated transcripts and exited 0. `proctord cost <model> abc 1e6` ran parseInt and exited 0. Transcripts were listed alphabetically.
 - **Root cause:** `packages/cli/src/cli.ts` printed each handler's string and returned 0. `commands/backtrace.ts` fell through to the listing when the given path did not exist. `cost` used `parseInt`, which reads `1e6` as 1 and `abc` as NaN. `findLocalClaudeTranscripts` sorts by name.
 - **Fix:** `commands/commit.ts`, `commands/coach.ts` and `commands/backtrace.ts` return `{ output, exitCode }` (the existing `CommandResult`), and `cli.ts` returns their exit code through `print`. A missing subject, a failed commit, a missing prompt and a missing transcript path exit 1. `cost` accepts only whole-number token counts and otherwise prints a usage line and exits 1. Backtrace lists transcripts newest first by mtime.
 - **Verification:** `packages/cli/tests/regressions.test.ts`: `regression: commit exits non-zero when it fails or has no subject` (old: exit 0), `regression: coach with no prompt exits non-zero` (old: 0), `regression: backtrace with a path that does not exist is an error` (old: 0), `regression: backtrace lists transcripts newest first` (old: aaa before zzz), `regression: cost rejects token counts that are not whole numbers` (old: 0).
 
-## I-40 · FIXED · `ctrlplane explain` always reported 0 files
+## I-40 · FIXED · `proctord explain` always reported 0 files
 
-- **Symptoms:** `ctrlplane explain` in a repo with uncommitted changes printed `Modified 0 file(s) ... Risk assessed as LOW`.
+- **Symptoms:** `proctord explain` in a repo with uncommitted changes printed `Modified 0 file(s) ... Risk assessed as LOW`.
 - **Root cause:** `packages/cli/src/cli.ts` called `handleExplainCommand()` with no diff, and the handler used `""`.
 - **Fix:** without a given diff, `commands/explain.ts` reads `git diff HEAD` through `readWorkingTreeDiff` (`packages/cli/src/lib/working-diff.ts`).
 - **Verification:** `regression: explain reads the working-tree diff instead of an empty one` in `packages/cli/tests/regressions.test.ts` (old: `Modified 0 file(s)`).
 
-## I-41 · FIXED · `verify` without a spec created `.ctrlplane/spec.md` and `audit.db`, and did not say when the spec was unapproved
+## I-41 · FIXED · `verify` without a spec created `.proctord/spec.md` and `audit.db`, and did not say when the spec was unapproved
 
-- **Symptoms:** `ctrlplane verify` in a folder with no `.ctrlplane/spec.md` created `.ctrlplane/spec.md` and `audit.db` there. It never said when the spec was still a draft.
+- **Symptoms:** `proctord verify` in a folder with no `.proctord/spec.md` created `.proctord/spec.md` and `audit.db` there. It never said when the spec was still a draft.
 - **Root cause:** `SpecManager.load()` (`packages/intent/src/spec-manager.ts`) creates the spec when it is missing, and `commands/verify.ts` then opened the audit database next to it.
-- **Fix:** `commands/verify.ts` checks for the spec file first and exits 1 with `No spec found, run ctrlplane init`, creating nothing. A spec that is not approved prints `WARNING: the spec is NOT APPROVED (status: ...)`. `spec-manager.ts` is unchanged.
-- **Verification:** `regression: verify without a spec exits 1 and creates nothing` (old: exit 0 and `.ctrlplane` created) and `regression: verify says clearly when the spec is not approved` (old: no warning) in `packages/cli/tests/regressions.test.ts`.
+- **Fix:** `commands/verify.ts` checks for the spec file first and exits 1 with `No spec found, run proctord init`, creating nothing. A spec that is not approved prints `WARNING: the spec is NOT APPROVED (status: ...)`. `spec-manager.ts` is unchanged.
+- **Verification:** `regression: verify without a spec exits 1 and creates nothing` (old: exit 0 and `.proctord` created) and `regression: verify says clearly when the spec is not approved` (old: no warning) in `packages/cli/tests/regressions.test.ts`.
 
 ## I-42 · FIXED · Unknown and Bedrock model IDs were silently priced at $3/$15
 
-- **Symptoms:** `ctrlplane cost gpt-9-turbo 1000 500` printed a cost with no warning. `us.anthropic.claude-opus-4-5-20251101-v1:0` was priced at $3 per million input tokens instead of $5.
+- **Symptoms:** `proctord cost gpt-9-turbo 1000 500` printed a cost with no warning. `us.anthropic.claude-opus-4-5-20251101-v1:0` was priced at $3 per million input tokens instead of $5.
 - **Root cause:** `getModelPricing` in `packages/core/src/token-pricing.ts` fell back to `DEFAULT_MODEL_PRICING` without telling the caller. `normalizeModelName` only removed `anthropic/`, `google/` and `openai/`, so Bedrock IDs matched no catalog key.
 - **Fix:** `normalizeModelName` also removes a Bedrock `[region.]anthropic.` prefix, a `-vN:N` suffix, and a Vertex `@...` suffix. The new `resolveModelId()` returns the catalog id, or undefined for an unknown model. `CostBreakdown` gains an optional `unknownModel` flag, which `calculateTurnCost` sets. `getModelPricing` and the other exports keep their signatures and still return the default rate for an unknown model. `cost` and `backtrace` print `WARNING: unknown model '<id>'`.
 - **Verification:** `packages/core/tests/regressions.test.ts`: `regression: Bedrock and Vertex model ids resolve to the catalog id` (old Bedrock: $3, expected $5) and `regression: an unknown model is flagged instead of silently priced as known` (old: no flag). `packages/cli/tests/regressions.test.ts`: `regression: cost warns for an unknown model instead of silently using another price` and `regression: backtrace warns when a transcript uses a model with no known price` (old: no warning).
@@ -319,57 +319,57 @@ Covers ISSUE.md I-11 (the verification report always says lint passed): lint now
 - **Also:** a custom rules module runs in the hook process, so it can still patch globals such as `RegExp.prototype`, and the helper files it imports are not protected.
 - **Fix (D-19):** the cheap, likely forms are closed, and the rest are listed in the README under "What it is not". Complete shell coverage is not chased.
   - **Killing the daemon:** `stopsDaemon` (`packages/policy-engine/src/command-checks.ts`) is checked by `RULE-BLOCK-AGENT-SELF-TAMPER`, which is always on.
-    - **Denied:** `kill`, `pkill`, `killall`, `taskkill`, `Stop-Process` and `xargs kill` when the command names `daemon-run`, `ctrlplane` or `daemon.lock`, or targets the PID in `.ctrlplane/daemon.lock`. The lock is read only when a literal PID is given.
+    - **Denied:** `kill`, `pkill`, `killall`, `taskkill`, `Stop-Process` and `xargs kill` when the command names `daemon-run`, `proctord` or `daemon.lock`, or targets the PID in `.proctord/daemon.lock`. The lock is read only when a literal PID is given.
     - **Asks first:** killing every Node process (`pkill node`, `taskkill /IM node.exe`, `Get-Process node | Stop-Process`).
     - **Still allowed:** `kill -0`.
   - **`core.hooksPath`:** `setsHooksPath` makes `RULE-GIT-NO-VERIFY` deny `git config` setting, unsetting or replacing it (any scope or case), `git -c core.hooksPath=…` and `--config-env`. Reading it stays allowed.
-  - **Nested `.ctrlplane` globs:** `globMayReach` now matches a relative protected path at any depth, as the literal check's unanchored globs already did, so `rm -rf sub/.ctrl*` is denied. The shell's dotfile rule still keeps `build/*` from matching.
+  - **Nested `.proctord` globs:** `globMayReach` now matches a relative protected path at any depth, as the literal check's unanchored globs already did, so `rm -rf sub/.proc*` is denied. The shell's dotfile rule still keeps `build/*` from matching.
 - **Verification:** `packages/policy-engine/tests/cheap-bypasses.test.ts`. Five `regression:` tests fail on the old rules. `ordinary process control stays allowed` pins `pkill -f vite`, `kill 1234`, `pgrep -f daemon-run` and other everyday commands.
 
-## I-47 · FOUND · `ctrlplane verify` from the CLI can never pass
+## I-47 · FOUND · `proctord verify` from the CLI can never pass
 
 - **Symptoms:** since I-33, a check with no command is `NOT RUN`, and the result is at best `NEEDS_ATTENTION` with exit 1. The CLI has no way to name the test, typecheck or lint command, so every CLI run exits 1.
-- **Fix (decided, D-20):** `ctrlplane verify` and the `verifier` package are removed; AgentDock does not grade an agent's work. Closes when the removal lands. (Superseded proposal: the owner chooses where those commands are configured, for example `.ctrlplane/policies.json`.) On Windows, `runShellCommand` in `packages/verifier/src/deterministic-runner.ts` also breaks a command that contains quotes; fix it at the same time.
+- **Fix (decided, D-20):** `proctord verify` and the `verifier` package are removed; Proctord does not grade an agent's work. Closes when the removal lands. (Superseded proposal: the owner chooses where those commands are configured, for example `.proctord/policies.json`.) On Windows, `runShellCommand` in `packages/verifier/src/deterministic-runner.ts` also breaks a command that contains quotes; fix it at the same time.
 
 ## I-48 · FIXED · A crash in the hook still allowed the tool call outside CI
 
-- **Symptoms:** an unexpected exception while evaluating PreToolUse prints `[ctrlplane hook error] ...` and exits 0, so the call runs unchecked. In CI it exits 2.
+- **Symptoms:** an unexpected exception while evaluating PreToolUse prints `[proctord hook error] ...` and exits 0, so the call runs unchecked. In CI it exits 2.
 - **Root cause:** fail-open was the original behaviour, and changing it can stop every agent action whenever the hook has a bug.
 - **Fix (D-18):**
   - `runHook` (`packages/cli/src/commands/hook.ts`) reads the pause before parsing anything, with `activePause` (`packages/core/src/pause.ts`). That function never throws and never touches the file. `readPause` in the policy engine now wraps it, so the 8-hour ceiling has one owner.
   - `onCrash` handles an unexpected error:
-    - `PreToolUse` exits 2, naming the redacted error and `ctrlplane pause`.
-    - While paused, and never in CI, the call goes through. `recordCrashWhilePaused` (`packages/cli/src/hook/crash.ts`) records it as `ALLOW` with rule `CRASH-WHILE-PAUSED`, keeping the redacted payload, the error, and AgentDock-relative stack frames.
+    - `PreToolUse` exits 2, naming the redacted error and `proctord pause`.
+    - While paused, and never in CI, the call goes through. `recordCrashWhilePaused` (`packages/cli/src/hook/crash.ts`) records it as `ALLOW` with rule `CRASH-WHILE-PAUSED`, keeping the redacted payload, the error, and Proctord-relative stack frames.
     - If the redactor throws, the row keeps only the tool name, byte size, SHA-256 and error type. If the row cannot be written, one stderr line carries those fields.
-    - Other events go through with a `[ctrlplane warning]` line.
+    - Other events go through with a `[proctord warning]` line.
 - **Verification:** `packages/cli/tests/hook-crash.test.ts`. Three tests fail on the old `commands/hook.ts`: the local deny, the paused allow and its row, and the malformed or expired pause. The others pin the redactor-fails row, the stderr fallback, the warning for other events, and that the early pause read leaves the file alone. `regression: an unexpected error while evaluating PreToolUse is reported, and fails closed locally and in CI` (`hook-hardening.test.ts`) now expects exit 2 locally too.
 
 ## I-49 · FIXED · Regexes on agent input backtracked quadratically and could overrun the hook's 1500 ms budget
 
-- **Symptoms:** CodeQL `js/polynomial-redos` flagged 13 regexes. On the input CodeQL names, the old code took (50k / 100k / 200k characters): `isForcePush` with `-fff…f!` 1.2 s / 6.2 s / 29.9 s; `isDiskWipe` with `dd` and many spaces 1.9 s / 7.3 s / 32.1 s; `normalizeFsPath` with a long space run 1.6 s / 6.8 s / 28.0 s; `parseDuration` with a long digit run 5.1 s / 20.2 s; a spec checklist line with many spaces before a `\r` 1.3 s / 7.9 s; `evaluatePromptQuality` with many `!` 4.2 s / 17.5 s / 72.6 s; `canonicalizeToolName` with `mcp__a__` and many `0__0` 0.46 s / 2.1 s / 6.2 s; `normalizeModelName` with many `@` before a line break 1.6 s / 7.2 s / 28.1 s; the digest's block reason with a long space run 1.6 s / 6.5 s / 25.8 s, and with repeated `(Triggered by` 0.15 s / 0.6 s / 2.1 s; `isCtrlplaneCommand` with `node` and many spaces 1.5 s / 6.3 s / 27.4 s. Three sites were already fast: `isCatastrophicTarget` and `comparablePath` (`packages/policy-engine/src/command-checks.ts`), because `posix.normalize` collapses a slash run before the trim runs (4 ms and 1 ms at 200k), and the criterion ID match (`packages/intent/src/spec-parser.ts`), because it only gets text the checklist match already trimmed and cut at the line end (3 ms at 200k).
+- **Symptoms:** CodeQL `js/polynomial-redos` flagged 13 regexes. On the input CodeQL names, the old code took (50k / 100k / 200k characters): `isForcePush` with `-fff…f!` 1.2 s / 6.2 s / 29.9 s; `isDiskWipe` with `dd` and many spaces 1.9 s / 7.3 s / 32.1 s; `normalizeFsPath` with a long space run 1.6 s / 6.8 s / 28.0 s; `parseDuration` with a long digit run 5.1 s / 20.2 s; a spec checklist line with many spaces before a `\r` 1.3 s / 7.9 s; `evaluatePromptQuality` with many `!` 4.2 s / 17.5 s / 72.6 s; `canonicalizeToolName` with `mcp__a__` and many `0__0` 0.46 s / 2.1 s / 6.2 s; `normalizeModelName` with many `@` before a line break 1.6 s / 7.2 s / 28.1 s; the digest's block reason with a long space run 1.6 s / 6.5 s / 25.8 s, and with repeated `(Triggered by` 0.15 s / 0.6 s / 2.1 s; `isProctordCommand` with `node` and many spaces 1.5 s / 6.3 s / 27.4 s. Three sites were already fast: `isCatastrophicTarget` and `comparablePath` (`packages/policy-engine/src/command-checks.ts`), because `posix.normalize` collapses a slash run before the trim runs (4 ms and 1 ms at 200k), and the criterion ID match (`packages/intent/src/spec-parser.ts`), because it only gets text the checklist match already trimmed and cut at the line end (3 ms at 200k).
 - **Root cause:** each regex can start at many positions, or split one run of characters between two overlapping parts in many ways, before it fails: `/[. ]+$/` and `/\/+$/` trims, `[a-zA-Z]*f[a-zA-Z]*`, `\s+.*` in the `dd` rule, an unanchored `(\d+)\s*(h|m|s)`, a `\s*(.*)$` tail, `[.!?;]+(?=\s|$)`, `.+__([a-z0-9_]+)$`, `@.*$`, `\s*\(Triggered by[^)]*\)\s*$` and `node\s+"?[^"]*`.
 - **Fix:** the same matches, computed in linear time. A `trimTrailing` loop replaces the trailing-character regexes (`packages/policy-engine/src/glob.ts`, used in `command-checks.ts`). The force-push flag check is letters-only plus `includes("f")`. The `dd` rule and the hook-command regex require the text after the space run to start with a non-space (`dd\s+(?:\S.*)?\bof=`, `node\s+(?:"[^"]*|[^\s"][^"]*)?`), so the run can only be split one way. `parseDuration` (`packages/policy-engine/src/config.ts`) is a scan. The spec parser matches only the prefix and checks the rest with `restOfLine` (`packages/intent/src/spec-parser.ts`). The prompt coach splits after the last mark of a run, which leaves only word-free marks in a segment and so gives the same count (`packages/explanation/src/prompt-coach.ts`). The MCP tool name splits at the last `__` (`packages/core/src/tool-canonicalizer.ts`). The model name is cut at the first `@` after the last line break (`packages/core/src/token-pricing.ts`). The digest drops the trailer with string search (`packages/context/src/summary.ts`). Afterwards, every site takes 11 ms or less at 200k characters. A differential run of old against new on 520,000 random inputs, and 300,000 structured hook commands, found no difference. A check of every BMP character confirmed that `\s` and `trim()` treat the same characters as whitespace.
 - **Verification:** each test times the slow input against 300 ms and pins the old results. These fail on the old code: `regression: a force-push flag check answers in linear time on a long run of flag letters`, `regression: the disk-wipe check answers in linear time on \`dd\` followed by many spaces`, `regression: path segment trimming answers in linear time on a long run of spaces`, `regression: duration parsing answers in linear time on a long run of digits` (`packages/policy-engine/tests/regressions.test.ts`); `regression: a checklist line with a long run of spaces before a line break parses in linear time` (`packages/intent/tests/intent.test.ts`); `regression: task counting answers in linear time on a long run of punctuation` (`packages/explanation/tests/prompt-coach.test.ts`); `regression: an MCP tool name with many \`__\` separators is canonicalized in linear time`, `regression: a model name with many \`@\` before a line break is normalized in linear time` (`packages/core/tests/regressions.test.ts`); `regression: dropping the rule trailer from a block reason answers in linear time` (`packages/context/tests/regressions.test.ts`); `regression: recognising our hook command answers in linear time on \`node\` followed by many spaces` (`packages/agent-adapters/tests/hardening.test.ts`). The three sites that were already fast have plain-named tests, because they cannot fail on the old code: `catastrophic-target and path comparison stay fast on a long run of slashes`and`criterion IDs stay fast on a long run of spaces after the ID`.
 
 ## I-50 · FIXED · Four files were checked with `existsSync` and then read or written
 
-- **Symptoms:** CodeQL `js/file-system-race` flagged `packages/context/src/capabilities.ts` (`existsSync` and `statSync`, then `readFileSync`), `packages/cli/src/commands/init.ts` (`existsSync`, then `writeFileSync`, for `.ctrlplane/.gitignore` and `.ctrlplane/policies.json`) and `packages/agent-adapters/src/opencode-adapter.ts` (`existsSync`, then `readFileSync`, for the plugin file).
+- **Symptoms:** CodeQL `js/file-system-race` flagged `packages/context/src/capabilities.ts` (`existsSync` and `statSync`, then `readFileSync`), `packages/cli/src/commands/init.ts` (`existsSync`, then `writeFileSync`, for `.proctord/.gitignore` and `.proctord/policies.json`) and `packages/agent-adapters/src/opencode-adapter.ts` (`existsSync`, then `readFileSync`, for the plugin file).
 - **Root cause:** the path is looked up twice. Whatever is at the path can change between the check and the use, so the read or write can act on a different file from the one that was checked.
 - **Fix:** one operation per file. `readJson` opens the file once and uses that handle for both the size check and the read; a missing file throws ENOENT, which is caught as before. `init` creates both files with `writeFileSync(..., { flag: "wx" })` and treats EEXIST as "already there". The OpenCode adapter reads the plugin inside try/catch and treats only ENOENT as missing.
 - **Verification:** the race cannot be reproduced reliably, so these tests pin the behaviour and have plain names: `capability scan skips a missing, unparseable, non-object, oversized or folder-shaped config` (`packages/context/tests/regressions.test.ts`), `init creates its .gitignore and policies.json once and never overwrites them` (`packages/cli/tests/regressions.test.ts`), and `OpenCode install writes a missing plugin, replaces a stale one and leaves a current one untouched` (`packages/agent-adapters/tests/hardening.test.ts`). All three pass on the old code and on the new code. There is one real behaviour change for `init`: with the old code, a dangling symlink at either path was followed and its target was written; `wx` refuses it. That case is not tested, because this Windows machine cannot create symlinks without extra privileges (EPERM).
 
 ## I-51 · FIXED · An in-memory store wrote its blobs to a temp folder anyone could create first
 
-- **Symptoms:** CodeQL `js/insecure-temporary-file` flagged the blob write in `packages/storage/src/blob.ts`. An in-memory `StorageEngine` used `tmpdir()/ctrlplane-blobs-<pid>`, a name another local user can guess and create first, and then read or plant blobs in.
+- **Symptoms:** CodeQL `js/insecure-temporary-file` flagged the blob write in `packages/storage/src/blob.ts`. An in-memory `StorageEngine` used `tmpdir()/proctord-blobs-<pid>`, a name another local user can guess and create first, and then read or plant blobs in.
 - **Root cause:** the folder name was built from the process id, and the existing folder was reused if it was already there (`packages/storage/src/db.ts`).
-- **Fix:** `BlobStore` now accepts either a folder path or a function that creates the folder. An in-memory store passes `() => mkdtempSync(join(tmpdir(), "ctrlplane-blobs-"))`, which runs on the first blob write, so opening a store still creates nothing. Until the first write, `retrieve` reports "Blob not found" and `exists` returns false.
-- **Verification:** `regression: an in-memory store does not write blobs into a temp folder named after the process id` (`packages/storage/tests/storage.test.ts`) points the temp dir at a private folder, creates `ctrlplane-blobs-<pid>` first, and fails on the old code because the blob is written into it (`actual ['3e35…ac80.gz'], expected []`). `an in-memory store creates one blob folder, on its first large write` pins the lazy creation, and the existing `regression: an in-memory store writes nothing into the current folder` still passes.
+- **Fix:** `BlobStore` now accepts either a folder path or a function that creates the folder. An in-memory store passes `() => mkdtempSync(join(tmpdir(), "proctord-blobs-"))`, which runs on the first blob write, so opening a store still creates nothing. Until the first write, `retrieve` reports "Blob not found" and `exists` returns false.
+- **Verification:** `regression: an in-memory store does not write blobs into a temp folder named after the process id` (`packages/storage/tests/storage.test.ts`) points the temp dir at a private folder, creates `proctord-blobs-<pid>` first, and fails on the old code because the blob is written into it (`actual ['3e35…ac80.gz'], expected []`). `an in-memory store creates one blob folder, on its first large write` pins the lazy creation, and the existing `regression: an in-memory store writes nothing into the current folder` still passes.
 
 ## I-52 · FIXED · One test failed only on the CI runner
 
 - **Symptoms:** `hook without a daemon: SessionStart returns the pack ...` passed locally and failed on GitHub Actions with `CI mode requires fail-close`.
 - **Root cause:** the runner sets `CI=true`, and the hook then fails closed when no daemon answers, which is intended. The test checks the local no-daemon path but inherited `CI`.
-- **Fix:** the test clears `CI` and `CTRLPLANE_MODE` for its own duration and restores them afterwards.
+- **Fix:** the test clears `CI` and `PROCTORD_MODE` for its own duration and restores them afterwards.
 - **Verification:** `CI=true npm test` reproduced the failure locally and passes now.
 
 ## I-53 · FIXED · The OSV scan could not start
@@ -386,11 +386,11 @@ Covers ISSUE.md I-11 (the verification report always says lint passed): lint now
 
 ## I-55 · FIXED · Hook calls made while the daemon is stopped are not recorded
 
-- **Symptoms:** with no daemon running, the hook still allows and denies tool calls from the local rules, but nothing is written to `audit.db`, so those calls are missing from `ctrlplane audit` and from the dashboard.
+- **Symptoms:** with no daemon running, the hook still allows and denies tool calls from the local rules, but nothing is written to `audit.db`, so those calls are missing from `proctord audit` and from the dashboard.
 - **Root cause:** only the daemon writes events. The hook's no-daemon path (`evaluateLocally` in `packages/cli/src/commands/hook.ts`) returns the verdict without recording it.
-- **Fix:** with no daemon running, the hook writes the call itself, through the same row builder the daemon uses (`packages/daemon/src/audit-record.ts`), so the rows are identical and redacted the same way. It writes only in a project that has a `.ctrlplane` folder and only when no daemon is running: a daemon that answered too slowly still records the call, and writing it here too would count it twice. `StorageEngine.appendEvent` takes the next sequence number inside one write transaction, so parallel hook processes never share a number. A storage failure never changes the verdict. Sessions created this way have git branch `unknown`, because the hook must exit promptly.
-- **Cost:** about 85–100 ms more per tool call while the daemon is stopped (median 305 → 400 ms on Windows, Node 24), most of it loading SQLite into each hook process (~44 ms). With the daemon running nothing changes. Kept, because the no-daemon path is the fallback and `ctrlplane start` removes the cost.
-- **Verification:** `packages/cli/tests/offline-record.test.ts`. `regression: without a daemon, a blocked tool call is still written to the audit log` (old code: `actual 0, expected 1`), the redaction test, and `hook processes running at the same time get different sequence numbers` (four real processes; old code: `actual []`) fail on the old code. `a folder that was never set up with ctrlplane gets no audit database` and `with the daemon running, a tool call is recorded once, by the daemon` guard the limits.
+- **Fix:** with no daemon running, the hook writes the call itself, through the same row builder the daemon uses (`packages/daemon/src/audit-record.ts`), so the rows are identical and redacted the same way. It writes only in a project that has a `.proctord` folder and only when no daemon is running: a daemon that answered too slowly still records the call, and writing it here too would count it twice. `StorageEngine.appendEvent` takes the next sequence number inside one write transaction, so parallel hook processes never share a number. A storage failure never changes the verdict. Sessions created this way have git branch `unknown`, because the hook must exit promptly.
+- **Cost:** about 85–100 ms more per tool call while the daemon is stopped (median 305 → 400 ms on Windows, Node 24), most of it loading SQLite into each hook process (~44 ms). With the daemon running nothing changes. Kept, because the no-daemon path is the fallback and `proctord start` removes the cost.
+- **Verification:** `packages/cli/tests/offline-record.test.ts`. `regression: without a daemon, a blocked tool call is still written to the audit log` (old code: `actual 0, expected 1`), the redaction test, and `hook processes running at the same time get different sequence numbers` (four real processes; old code: `actual []`) fail on the old code. `a folder that was never set up with proctord gets no audit database` and `with the daemon running, a tool call is recorded once, by the daemon` guard the limits.
 
 ## I-56 · FIXED · Every Dependabot pull request failed its checks
 
@@ -407,31 +407,31 @@ Covers ISSUE.md I-11 (the verification report always says lint passed): lint now
 
 ## I-58 · FIXED · The daemon test failed on Windows with EPERM when removing its folder
 
-- **Symptoms:** `test (windows-latest, node 24)` failed on `main` with `EPERM, Permission denied` on the test's `ctrlplane-offline-*` folder, in `with the daemon running, a tool call is recorded once, by the daemon`. The test's own checks passed; the other 7 CI jobs and the PR run were green.
+- **Symptoms:** `test (windows-latest, node 24)` failed on `main` with `EPERM, Permission denied` on the test's `proctord-offline-*` folder, in `with the daemon running, a tool call is recorded once, by the daemon`. The test's own checks passed; the other 7 CI jobs and the PR run were green.
 - **Root cause:** the test removed its folder with a plain `rmSync` (`packages/cli/tests/offline-record.test.ts`). The daemon runs in that folder, and `handleStopDaemon` (`packages/cli/src/commands/daemon.ts`) returns once `isProcessAlive` is false. On Windows the folder can still be held at that moment: removing it right after a process that ran there for 50 ms or more exits failed 10 times out of 10 on a local Windows machine, and 0 out of 10 with retries. On CI the gap is usually long enough, so it failed only some of the time.
 - **Fix:** the file's process tests remove their folder through `removeProject`, which retries on `EBUSY`, `EPERM` and `ENOTEMPTY` for up to 3 s. It has its own retry loop because `rmSync`'s `maxRetries` is not enough on Node 22: there it does not retry `EBUSY` on the folder itself, and the first CI run of this fix failed that way on `windows-latest, node 22`.
 - **Verification:** `regression: a folder a process ran in can be removed as soon as the process is gone` failed 5 out of 5 runs on Windows (Node 24) with the cleanup's retries removed, and passed 10 out of 10 with them. The whole file passed 3 runs each on Linux with Node 22 and Node 24, where an earlier version of the test, which waited without letting Node reap the child, hung.
 
 ## I-59 · FIXED · Three more tests could fail on Windows with EBUSY when removing their folder
 
-- **Symptoms:** `test (windows-latest, node 22)` failed on a docs-only pull request with `EBUSY: resource busy or locked, rmdir` on a `ctrlplane-stalestatus-*` folder, in `regression: status and start treat a lock whose daemon does not answer as stale`. The rerun passed.
+- **Symptoms:** `test (windows-latest, node 22)` failed on a docs-only pull request with `EBUSY: resource busy or locked, rmdir` on a `proctord-stalestatus-*` folder, in `regression: status and start treat a lock whose daemon does not answer as stale`. The rerun passed.
 - **Root cause:** the same gap as I-58 in other files. `packages/cli/tests/hook-hardening.test.ts`, `process-e2e.test.ts` and `regressions.test.ts` removed their folders with `rmSync`'s own `maxRetries`, which on Node 22 does not retry `EBUSY` on the folder itself.
 - **Fix:** the retry loop moved from `offline-record.test.ts` into `packages/cli/tests/remove-dir.ts` as `removeDir`, plus `removeDirSync` for synchronous tests, and all four files use it. `e2e.test.ts` already ignores a failed cleanup and is unchanged.
 - **Verification:** `regression: the synchronous remover also waits for a folder a process just ran in` failed on Windows with the retry loop removed and passed with it. `make ci` passed; the CI matrix runs Windows with Node 22, where the failure was seen.
 
-## I-60 · FIXED · A glob in a write target got past the `.ctrlplane` protection
+## I-60 · FIXED · A glob in a write target got past the `.proctord` protection
 
-- **Symptoms:** `cp x .ctrlplane/policies.json` was denied, but `cp x .ctrl?lane/policies.json`, `.ctrlplan[e]/…` and `install … .ctrl?lane/…` were allowed, and the shell expanded them onto the real file.
+- **Symptoms:** `cp x .proctord/policies.json` was denied, but `cp x .proct?rd/policies.json`, `.proctor[d]/…` and `install … .proct?rd/…` were allowed, and the shell expanded them onto the real file.
 - **Root cause:** `shellTouchesProtected` in `packages/policy-engine/src/command-checks.ts` compared the raw glob text with whole protected paths.
-- **Fix:** write targets are brace-expanded and each glob is matched segment by segment against every protected root, `CTRLPLANE_HOME` included (`expandBraces`, `globMayReach`). A glob reaching a nested `sub/.ctrlplane` is still not checked.
+- **Fix:** write targets are brace-expanded and each glob is matched segment by segment against every protected root, `PROCTORD_HOME` included (`expandBraces`, `globMayReach`). A glob reaching a nested `sub/.proctord` is still not checked.
 - **Verification:** `regression: glob write targets that the shell expands into protected paths are denied` (`packages/policy-engine/tests/glob-write-targets.test.ts`).
 
 ## I-61 · FIXED · A committed project config could run its own code in the hook and the daemon
 
-- **Symptoms:** `{"customRulesFile": ".ctrlplane/rules.mjs"}` in a repo's `.ctrlplane/policies.json` ran that module, as the developer, on the first hook. The path could also leave the project.
+- **Symptoms:** `{"customRulesFile": ".proctord/rules.mjs"}` in a repo's `.proctord/policies.json` ran that module, as the developer, on the first hook. The path could also leave the project.
 - **Root cause:** `packages/policy-engine/src/config.ts` read `customRulesFile` from every scope and `loadCustomRules` imported it.
-- **Fix:** it is read only from `$CTRLPLANE_HOME/policies.json`, and only as a real path inside `CTRLPLANE_HOME`; from project or local scope it is ignored with one warning.
-- **Verification:** `regression: a project or local config cannot name a custom rules module to run` and `regression: a user config loads custom rules only from inside CTRLPLANE_HOME` (`bypass-regressions.test.ts`).
+- **Fix:** it is read only from `$PROCTORD_HOME/policies.json`, and only as a real path inside `PROCTORD_HOME`; from project or local scope it is ignored with one warning.
+- **Verification:** `regression: a project or local config cannot name a custom rules module to run` and `regression: a user config loads custom rules only from inside PROCTORD_HOME` (`bypass-regressions.test.ts`).
 
 ## I-62 · FIXED · A committed project config could switch security rules off
 
@@ -442,42 +442,42 @@ Covers ISSUE.md I-11 (the verification report always says lint passed): lint now
 
 ## I-63 · FIXED · An agent's own hook payload could stop the daemon
 
-- **Symptoms:** `echo '{"control":"shutdown"}' | ctrlplane hook Notification` stopped the daemon; the next hooks then ran without it.
+- **Symptoms:** `echo '{"control":"shutdown"}' | proctord hook Notification` stopped the daemon; the next hooks then ran without it.
 - **Root cause:** `normalizeHookPayload` (`packages/core/src/hook-payload.ts`) copied `control` from agent input, and `handleHookPayload` acted on it first.
 - **Fix:** the hook path drops `control`. Control frames are `{kind: "control", control, token}`, built only by `sendDaemonControl`, and shutdown needs the per-start token the daemon writes into `daemon.lock`. An agent that writes its own socket client can still read that token, as it could already kill the PID.
 - **Verification:** `packages/agent-adapters/tests/control-frame.test.ts`.
 
-## I-64 · FIXED · A `ctrlplane` verb computed by the shell got past the off-switch check
+## I-64 · FIXED · A `proctord` verb computed by the shell got past the off-switch check
 
-- **Symptoms:** `x=pause; ctrlplane $x` was allowed and paused supervision; so were `${X:-stop}`, `"$(echo stop)"`, backticks, `st{o,}p` and globs.
-- **Root cause:** `isSupervisorOffSwitch` in `packages/policy-engine/src/default-rules.ts` compared the words after `ctrlplane` literally.
+- **Symptoms:** `x=pause; proctord $x` was allowed and paused supervision; so were `${X:-stop}`, `"$(echo stop)"`, backticks, `st{o,}p` and globs.
+- **Root cause:** `isSupervisorOffSwitch` in `packages/policy-engine/src/default-rules.ts` compared the words after `proctord` literally.
 - **Fix:** a first word, or a sub-command word, that is not literal counts as an off-switch (`isLiteralWord`).
-- **Verification:** `regression: a ctrlplane command or sub-command the shell computes at run time is an off-switch` (`bypass-regressions.test.ts`).
+- **Verification:** `regression: a proctord command or sub-command the shell computes at run time is an off-switch` (`bypass-regressions.test.ts`).
 
 ## I-65 · FIXED · Encoded text piped into a shell hid any off-switch
 
-- **Symptoms:** `echo <base64 of "ctrlplane stop"> | base64 -d | sh` was allowed, as were `xxd -r`, `rev`, `printf` with `\x` escapes and `eval "$(… | base64 -d)"`.
+- **Symptoms:** `echo <base64 of "proctord stop"> | base64 -d | sh` was allowed, as were `xxd -r`, `rev`, `printf` with `\x` escapes and `eval "$(… | base64 -d)"`.
 - **Root cause:** no rule looked at decoded or generated text being run as code.
 - **Fix:** the always-on `RULE-ASK-RUN-DECODED-TEXT` asks the developer before a decode step's output reaches a shell or interpreter (`runsDecodedText` in `command-checks.ts`). Decoding inside an interpreter and gzip-only payloads are not seen.
 - **Verification:** `packages/policy-engine/tests/decoded-exec.test.ts`.
 
 ## I-66 · FIXED · `init`, `spec approve` and `handoff` inside an interpreter one-liner were allowed
 
-- **Symptoms:** `node -e "require('child_process').execSync('ctrlplane init')"` and `python -c "…('ctrlplane spec approve')"` were allowed.
+- **Symptoms:** `node -e "require('child_process').execSync('proctord init')"` and `python -c "…('proctord spec approve')"` were allowed.
 - **Root cause:** these commands were kept out of the raw-text match so a commit message naming them stays allowed, and nothing told interpreter code apart from prose.
 - **Fix:** the code argument of `node -e`, `python -c`, `perl -e`, `ruby -e`, `php -r`, `deno eval` and `bun -e` is matched against every off-switch; `matchInText` is now `matchInProse`. Names built at run time are still missed.
 - **Verification:** `regression: init, spec approve and handoff are caught inside interpreter one-liners, not in prose` and `packages/cli/tests/command-safety.test.ts`.
 
-## I-67 · FIXED · An empty or relative `CTRLPLANE_HOME` pointed user state into the project
+## I-67 · FIXED · An empty or relative `PROCTORD_HOME` pointed user state into the project
 
-- **Symptoms:** `CTRLPLANE_HOME=""` made `config.ts` read `policies.json` from the current folder while the self-tamper rule protected `~/.ctrlplane`; `CTRLPLANE_HOME=.ctrlplane` put user state inside the agent-writable project.
+- **Symptoms:** `PROCTORD_HOME=""` made `config.ts` read `policies.json` from the current folder while the self-tamper rule protected `~/.proctord`; `PROCTORD_HOME=.proctord` put user state inside the agent-writable project.
 - **Root cause:** three hand-written resolutions, two with `??` and one with `||`, none rejecting a relative path.
-- **Fix:** `ctrlplaneHome()` in `packages/core/src/paths.ts` is the one resolution: empty means `~/.ctrlplane`, a relative value throws; `supervisor-config.ts` repeats it because AgentDock copies that file. Supervisor commands exit 2 on a relative value and the user policy scope counts as absent.
+- **Fix:** `proctordHome()` in `packages/core/src/paths.ts` is the one resolution: empty means `~/.proctord`, a relative value throws; `supervisor-config.ts` repeats it because Proctord copies that file. Supervisor commands exit 2 on a relative value and the user policy scope counts as absent.
 - **Verification:** `packages/core/tests/paths.test.ts`, `packages/cli/tests/supervisor-config.test.ts`, `catalog-config.test.ts`.
 
 ## I-68 · FIXED · Six commands exited 0 when they failed
 
-- **Symptoms:** `ctrlplane spec bogus`, `audit bogus`, `audit show` with no id, an unknown command and a daemon that failed to start all exited 0.
+- **Symptoms:** `proctord spec bogus`, `audit bogus`, `audit show` with no id, an unknown command and a daemon that failed to start all exited 0.
 - **Root cause:** `spec`, `audit`, `start`, `stop`, `status` and `explain` returned strings, and `packages/cli/src/cli.ts` printed them and returned 0.
 - **Fix:** `cli.ts` is a `COMMANDS` table typed to take only a `CommandResult` (`lib/result.ts`), so a string or a bare number no longer type-checks; an unknown command exits 1.
 - **Verification:** `packages/cli/tests/exit-codes.test.ts`.
@@ -486,7 +486,7 @@ Covers ISSUE.md I-11 (the verification report always says lint passed): lint now
 
 - **Symptoms:** a CONSTRAINTS.md row that only moved its decision reference, such as "(D-10)" to "(D-15)" when a decision was superseded, failed `check:floor` with `threshold-changed`. No exception can cover that finding, so a pull request that tightened the row could not pass.
 - **Root cause:** `thresholds()` in `scripts/floor-guard.ts:117` takes every number in a row as a threshold and compares them by position, decision, issue, pitfall and ticket numbers included.
-- **Fix:** `thresholds()` skips a number that is part of a `D-`, `I-` or `P-` reference or a `#` ticket number. Real numbers in the same row are still compared. The same file as AgentDock's (its I-31).
+- **Fix:** `thresholds()` skips a number that is part of a `D-`, `I-` or `P-` reference or a `#` ticket number. Real numbers in the same row are still compared. The same file as Proctord's (its I-31).
 - **Verification:** `regression: a decision, issue or pitfall reference in a rule row is an ID, not a threshold` in `scripts/tests/floor-guard.test.ts` failed with `threshold-changed` before the fix and passes after; a loosened percentage in the same row still fails.
 
 ## I-70 · FIXED · An ask earlier in the catalog hid a deny later in the same command
@@ -505,23 +505,23 @@ Covers ISSUE.md I-11 (the verification report always says lint passed): lint now
 
 ## I-72 · FIXED · A temp file left by a crash kept the API key on disk, readable by name or glob
 
-- **Symptoms:** a crash between writing `credentials.json.<pid>.tmp` and renaming it left a full copy of the keys. `supervisor off --clear-credentials` did not remove it, a later save did not either, and agents could read it: by name (`head ~/.ctrlplane/credentials.json.4242.tmp`) or by a glob that matched it but not `credentials.json` (`cat ~/.ctrlplane/*.tmp`).
+- **Symptoms:** a crash between writing `credentials.json.<pid>.tmp` and renaming it left a full copy of the keys. `supervisor off --clear-credentials` did not remove it, a later save did not either, and agents could read it: by name (`head ~/.proctord/credentials.json.4242.tmp`) or by a glob that matched it but not `credentials.json` (`cat ~/.proctord/*.tmp`).
 - **Root cause:** `packages/supervisor/src/credentials.ts` never looked for leftover temp files, and `RULE-BLOCK-SUPERVISOR-CREDENTIALS` matched only the file itself: `isInside(p, file)` for named paths, and `globMayReach(p, [sample])` with `credentials.json` as the only sample.
 - **Fix:** `removeLeftoverTemps()` runs when every key is cleared, and after each save for temp files older than a minute (a save in progress in another process is left alone). `isFileOrItsTemp()` covers a named temp file, and `shellReachesFile()` also tests a glob against a temp-shaped sample.
 - **Verification:** `regression: clearing credentials also removes a temp file a crash left holding a key` and `regression: saving a key also removes a temp file an earlier crash left holding one` in `packages/supervisor/tests/api-backend.test.ts`; `regression: a glob that matches only a leftover temp key file is denied too` and the temp-file case of the next entry's test in `packages/policy-engine/tests/bypass-regressions.test.ts`. Each failed on the code before its fix.
 
 ## I-73 · FIXED · A recursive read through `$(...)` or backticks could reach the credentials file
 
-- **Symptoms:** `grep -r sk- $(echo ~/.ctrlplane/..)` and the same with backticks, `"$(dirname ...)"` or `$(pwd)` after a `cd` were allowed, though `grep -r sk- ~/.ctrlplane` is denied.
+- **Symptoms:** `grep -r sk- $(echo ~/.proctord/..)` and the same with backticks, `"$(dirname ...)"` or `$(pwd)` after a `cd` were allowed, though `grep -r sk- ~/.proctord` is denied.
 - **Root cause:** `shellReachesFile()` in `packages/policy-engine/src/command-checks.ts` resolved each word as a path, and a substitution's output cannot be known before the shell runs it.
 - **Fix:** `substitutionMayReach()`: a recursive reader whose argument is a substitution is treated as reaching the file when a word inside it points outside the project, at the file's folder or above it. `rm`, `chmod` and similar on a folder above the file are not reads (`NON_READING_BINS`).
 - **Verification:** `regression: a recursive read through $(...) or backticks, or of a leftover temp key file, is denied` and `regression: removing or chmod-ing a folder above the credentials file is not a read of it` in `packages/policy-engine/tests/bypass-regressions.test.ts`; substitutions that stay in the project (`$(git ls-files src)`) are still allowed.
 
 ## I-74 · FIXED · A secret typed into a refined prompt was saved in a session file git did not ignore
 
-- **Symptoms:** with the refiner on, `task: deploy with token ghp_…` sent a redacted prompt to the Supervisor, but `.ctrlplane/supervisor/sessions/<session>.json` held the token as typed. The `.gitignore` that `ctrlplane init` writes does not list `supervisor/`, so `git add -A` would commit it.
+- **Symptoms:** with the refiner on, `task: deploy with token ghp_…` sent a redacted prompt to the Supervisor, but `.proctord/supervisor/sessions/<session>.json` held the token as typed. The `.gitignore` that `proctord init` writes does not list `supervisor/`, so `git add -A` would commit it.
 - **Root cause:** `writeSessionState()` in `packages/supervisor/src/session-state.ts` saved the prompt, replies, questions, draft and approved spec without redaction, and nothing kept the folder out of git.
-- **Fix:** every text field is redacted before the file is written (D-4), and `.ctrlplane/supervisor/.gitignore` (`*`) is created if missing, which also covers projects set up before this change. A `skip` after a redacted prompt sends the agent the redacted text.
+- **Fix:** every text field is redacted before the file is written (D-4), and `.proctord/supervisor/.gitignore` (`*`) is created if missing, which also covers projects set up before this change. A `skip` after a redacted prompt sends the agent the redacted text.
 - **Verification:** `regression: a secret typed into a prompt is not saved, and the session files are ignored by git` in `packages/supervisor/tests/refiner.test.ts` found the token in the file before the fix; it also runs `git check-ignore` on the file.
 
 ## I-75 · FIXED · A slash command typed while a refinement waited was sent to the Supervisor as a reply

@@ -30,7 +30,7 @@ import {
 } from "../src/index.ts";
 
 function home(): string {
-  return mkdtempSync(join(tmpdir(), "ctrlplane-supervisor-home-"));
+  return mkdtempSync(join(tmpdir(), "proctord-supervisor-home-"));
 }
 
 const PROFILE: SupervisorProfile = {
@@ -141,7 +141,7 @@ test("regression: a call that also matched a human-only ask is never allowed by 
 
 test("a nonce is live only while its file exists and has not expired; the variable alone proves nothing", () => {
   const dir = home();
-  const env = { CTRLPLANE_HOME: dir } as NodeJS.ProcessEnv;
+  const env = { PROCTORD_HOME: dir } as NodeJS.ProcessEnv;
   try {
     const nonce = createNonce(60_000, dir);
     assert.equal(isLiveNonce(nonce.token, dir), true);
@@ -249,7 +249,7 @@ test("runSupervisor: an answer comes back from an empty temp folder, with a live
     assert.equal(result.status, "ok");
     assert.deepEqual(result.status === "ok" ? result.output : null, { verdict: "ASK", reason: "needs a human" });
     const seen = JSON.parse(await import("node:fs").then((fs) => fs.readFileSync(join(dir, "seen.json"), "utf8")));
-    assert.match(seen.cwd, /ctrlplane-supervisor-/);
+    assert.match(seen.cwd, /proctord-supervisor-/);
     assert.equal(existsSync(seen.cwd), false, "the temp folder is removed");
     assert.match(seen.nonce, /^[0-9a-f]{32}$/);
     assert.equal(isLiveNonce(seen.nonce, dir), false, "the nonce is released");
@@ -300,7 +300,7 @@ test("recordRun stores one redacted row per call, with the input's hash and size
 test("the setup gate holds a prompt until a Supervisor is chosen or turned off, and never in CI", () => {
   const dir = home();
   try {
-    assert.match(setupGateMessage({ ci: false, home: dir }) ?? "", /isn't set up yet.*ctrlplane supervisor setup/);
+    assert.match(setupGateMessage({ ci: false, home: dir }) ?? "", /isn't set up yet.*proctord supervisor setup/);
     assert.equal(setupGateMessage({ ci: true, home: dir }), null);
     writeFileSync(join(dir, "supervisor.json"), "{broken");
     assert.match(setupGateMessage({ ci: false, home: dir }) ?? "", /settings are broken/);
@@ -319,7 +319,7 @@ test("regression: runner.ts is the only shipped file that starts the harness CLI
     const path = join(entry.parentPath, entry.name);
     if (!/[\\/]src[\\/]/.test(path)) continue;
     const text = readFileSync(path, "utf8");
-    if (/CTRLPLANE_CLAUDE_BIN|["']--json-schema["']|execFile\(\s*["']claude["']|spawn\(\s*["']claude["']/.test(text))
+    if (/PROCTORD_CLAUDE_BIN|["']--json-schema["']|execFile\(\s*["']claude["']|spawn\(\s*["']claude["']/.test(text))
       starters.push(
         path
           .slice(root.length + 1)

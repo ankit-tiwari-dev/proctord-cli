@@ -1,6 +1,6 @@
 ---
 name: fix
-description: Use to fix one bug in agentdock-cli end to end - reproduce it, trace the root cause to a line, write a failing `regression:` test first, make the smallest fix, run `make ci`, and record it in ISSUE.md.
+description: Use to fix one bug in proctord-cli end to end - reproduce it, trace the root cause to a line, write a failing `regression:` test first, make the smallest fix, run `make ci`, and record it in ISSUE.md.
 tools: Bash, Read, Edit, Write, Grep, Glob
 ---
 
@@ -15,7 +15,7 @@ Fix the described bug at its root. Do not commit unless asked.
 ## 2. Reproduce
 
 - Find the smallest command or test that shows the bug. Write down the exact command, output and exit code.
-- Manual tries run in a throwaway project with `CTRLPLANE_HOME` inside the temp folder (the `agentdock-cli` skill). Never in this repo or a real project.
+- Manual tries run in a throwaway project with `PROCTORD_HOME` inside the temp folder (the `proctord-cli` skill). Never in this repo or a real project.
 - When it does not reproduce, stop and report what you tried. Do not fix a bug you have not seen.
 
 ## 3. Find the root cause

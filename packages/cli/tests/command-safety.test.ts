@@ -17,14 +17,14 @@ test("every off-switch is caught as a command and inside a one-liner, and in pro
     if (safety === "safe") continue;
     const command =
       "offSwitch" in safety ? (safety.offSwitch === "all" ? name : `${name} ${safety.offSwitch[0]}`) : `${name} write`;
-    assert.equal(isSupervisorOffSwitch(`ctrlplane ${command}`), true, command);
+    assert.equal(isSupervisorOffSwitch(`proctord ${command}`), true, command);
     for (const oneLiner of [
-      `node -e "require('child_process').execSync('ctrlplane ${command}')"`,
-      `python -c "import os; os.system('ctrlplane ${command}')"`,
+      `node -e "require('child_process').execSync('proctord ${command}')"`,
+      `python -c "import os; os.system('proctord ${command}')"`,
     ]) {
       assert.equal(isSupervisorOffSwitch(oneLiner), true, oneLiner);
     }
-    const inProse = isSupervisorOffSwitch(`git commit -m "docs: explain when to run ctrlplane ${command}"`);
+    const inProse = isSupervisorOffSwitch(`git commit -m "docs: explain when to run proctord ${command}"`);
     assert.equal(inProse, safety.matchInProse !== false, `${command} inside a commit message`);
   }
 });
@@ -39,7 +39,7 @@ test("safe commands and safe sub-commands stay allowed, in both checks", () => {
     "policies list",
     "supervisor status",
   ]) {
-    assert.equal(isSupervisorOffSwitch(`ctrlplane ${command}`), false, command);
-    assert.equal(isSupervisorOffSwitch(`node -e "execSync('ctrlplane ${command}')"`), false, command);
+    assert.equal(isSupervisorOffSwitch(`proctord ${command}`), false, command);
+    assert.equal(isSupervisorOffSwitch(`node -e "execSync('proctord ${command}')"`), false, command);
   }
 });

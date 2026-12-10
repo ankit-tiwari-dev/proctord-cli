@@ -35,7 +35,7 @@ const PROFILE: SupervisorProfile = {
 const NOW = 1_800_000_000_000;
 
 function project(): string {
-  return mkdtempSync(join(tmpdir(), "ctrlplane-refiner-"));
+  return mkdtempSync(join(tmpdir(), "proctord-refiner-"));
 }
 
 function fresh(sessionId = "s1"): SessionState {
@@ -148,7 +148,7 @@ test("questions hold the prompt, a reply carries the history, and go sends the a
     const go = await refinePrompt(options(root, "  Go! ", drafted.state, supervisor));
     assert.equal(go.outcome.kind, "pass");
     assert.ok(go.outcome.kind === "pass" && go.outcome.context?.includes(SPEC));
-    assert.ok(go.outcome.kind === "pass" && go.outcome.context?.startsWith("[ctrlplane] The developer approved"));
+    assert.ok(go.outcome.kind === "pass" && go.outcome.context?.startsWith("[proctord] The developer approved"));
     assert.equal(go.state.pending, undefined);
     assert.deepEqual(go.state.approvedSpec, { text: SPEC, approvedAt: NOW, prompt: 3 });
     assert.equal(requests.length, 2, "go costs no call");
@@ -295,11 +295,11 @@ test("the Supervisor reads the project's written decisions, redacted, with the n
   const root = project();
   try {
     mkdirSync(join(root, "docs"));
-    mkdirSync(join(root, ".ctrlplane"));
+    mkdirSync(join(root, ".proctord"));
     const token = "ghp_" + "2222".repeat(9);
     writeFileSync(join(root, "CLAUDE.md"), `# Rules\nNever add a dependency. token ${token}`);
     writeFileSync(join(root, "docs", "DECISIONS.md"), `## D-1 old\n${"x".repeat(40_000)}\n## D-9 newest decision`);
-    writeFileSync(join(root, ".ctrlplane", "spec.md"), "# Spec: export");
+    writeFileSync(join(root, ".proctord", "spec.md"), "# Spec: export");
     const { supervisor, requests } = fakeSupervisor({ kind: "passthrough" });
     await refinePrompt(options(root, "add export", fresh(), supervisor));
     const text = requests[0].input.text;

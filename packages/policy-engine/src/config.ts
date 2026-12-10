@@ -6,7 +6,7 @@ import type { PolicyAction, PolicyMode, PolicyRule } from "../../core/src/index.
 import type { RuleOverride } from "./evaluator.ts";
 import {
   activePause,
-  ctrlplaneHome,
+  proctordHome,
   pauseStatePath,
   projectPolicyPath,
   PAUSE_CEILING_MS,
@@ -18,7 +18,7 @@ import { parseDesignRules, type DesignRule } from "./design-rules.ts";
 export interface PolicyConfigFile {
   version?: number;
   rules?: Record<string, RuleOverride>;
-  /** Module exporting `rules: PolicyRule[]`, relative to `CTRLPLANE_HOME`; honoured only in the user config. */
+  /** Module exporting `rules: PolicyRule[]`, relative to `PROCTORD_HOME`; honoured only in the user config. */
   customRulesFile?: string;
   loopBreaker?: {
     maxConsecutiveFailures?: number;
@@ -50,11 +50,11 @@ export interface ResolvedPolicyConfig {
 export type ConfigScope = "project" | "local" | "user";
 
 export function configPath(projectRoot: string, scope: ConfigScope): string {
-  if (scope === "user") return join(ctrlplaneHome(), "policies.json");
+  if (scope === "user") return join(proctordHome(), "policies.json");
   return projectPolicyPath(projectRoot, scope);
 }
 
-/** null for the user scope when `CTRLPLANE_HOME` is relative, so it counts as absent rather than read from the project. */
+/** null for the user scope when `PROCTORD_HOME` is relative, so it counts as absent rather than read from the project. */
 function readablePath(projectRoot: string, scope: ConfigScope): string | null {
   try {
     return configPath(projectRoot, scope);
@@ -78,7 +78,7 @@ const warned = new Set<string>();
 function warnOnce(message: string): void {
   if (warned.has(message)) return;
   warned.add(message);
-  process.stderr.write(`[ctrlplane policy] ${message}\n`);
+  process.stderr.write(`[proctord policy] ${message}\n`);
 }
 
 function isInside(dir: string, file: string): boolean {
@@ -86,20 +86,20 @@ function isInside(dir: string, file: string): boolean {
   return rel !== "" && rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 
-/** Real path of the user config's custom rules module, or undefined when it resolves outside `CTRLPLANE_HOME`. */
+/** Real path of the user config's custom rules module, or undefined when it resolves outside `PROCTORD_HOME`. */
 function userCustomRulesFile(configFile: string, name: string): string | undefined {
   const target = resolve(dirname(configFile), name);
   let inside: boolean;
   let file = target;
   try {
     file = realpathSync(target);
-    inside = isInside(realpathSync(ctrlplaneHome()), file);
+    inside = isInside(realpathSync(proctordHome()), file);
   } catch {
     // A module that does not exist yet loads nothing, but its path stays protected from agent writes.
-    inside = isInside(resolve(ctrlplaneHome()), target);
+    inside = isInside(resolve(proctordHome()), target);
   }
   if (inside) return file;
-  warnOnce(`${configFile}: customRulesFile ${name} resolves outside ${ctrlplaneHome()} and is ignored.`);
+  warnOnce(`${configFile}: customRulesFile ${name} resolves outside ${proctordHome()} and is ignored.`);
   return undefined;
 }
 
@@ -133,10 +133,10 @@ function tightenOnly(id: string, o: RuleOverride, path: string): RuleOverride {
   if (!dropped.length) return o;
   const message =
     `${path}: ignored ${dropped.join(", ")} for ${id}; the committed project file can only tighten rules. ` +
-    `Put it in .ctrlplane/policies.local.json or your user config (${join(ctrlplaneHome(), "policies.json")}).`;
+    `Put it in .proctord/policies.local.json or your user config (${join(proctordHome(), "policies.json")}).`;
   if (!softeningWarned.has(message)) {
     softeningWarned.add(message);
-    process.stderr.write(`[ctrlplane policy] ${message}\n`);
+    process.stderr.write(`[proctord policy] ${message}\n`);
   }
   return kept;
 }
