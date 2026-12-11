@@ -412,3 +412,9 @@ One entry per decision: what we chose, why, and what we gave up. Append new entr
 - **Decision:** the user docs live in `website/` as an Astro Starlight site, built on every pull request that touches it and published from `main` to GitHub Pages (`.github/workflows/docs.yml`). The command and rule reference pages are generated from the CLI by `scripts/docs-reference.ts` on every build and are not committed. The site has its own `package.json` and lockfile, outside the npm workspaces, so its dependencies never reach the CLI package; OSV and Dependabot cover its lockfile too.
 - **Why:** docs next to the code change in the same pull request as the behaviour they describe, and generated reference pages cannot drift from the rule catalog or `--help`. Starlight gives search, light and dark themes and phone layouts with no custom code.
 - **Cost:** a second dependency tree (Astro) to keep updated. Astro's build fails when the checkout path contains an apostrophe; CI paths never do.
+
+## D-34 · macOS runs on every pull request but does not block a merge
+
+- **Decision:** `test (macos-latest, node 24)` is no longer a required status check in the repository ruleset. It still runs on every pull request and every push to `main`, and a failure shows as a red check. Linux and Windows with Node 22 and 24 stay required. This narrows D-32, which kept macOS required.
+- **Why:** GitHub's hosted macOS runners are often all busy: jobs waited the full 15 minutes and were cancelled without ever running, several times on one day, and each cancelled job held a pull request that had nothing to do with macOS.
+- **Cost:** a bug that appears only on macOS can merge; the red check on the pull request or on `main` is then the signal to fix it before the next release.

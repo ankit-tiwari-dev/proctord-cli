@@ -16,18 +16,18 @@ Checked by `npm run check:floor` (`scripts/floor-guard.ts`) on the diff against 
 
 ## Enforced with numbers
 
-| Dimension                 | Rule                                                                               | Checked by                                      | Runs at      | Blocking        |
-| ------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------- | ------------ | --------------- |
-| Types                     | Zero type errors                                                                   | `npm run typecheck`                             | task end, CI | yes             |
-| Lint                      | Zero ESLint errors                                                                 | `npm run lint`                                  | task end, CI | yes             |
-| Format                    | Prettier reports no file                                                           | `npm run format:check`                          | task end, CI | yes             |
-| Repo rules                | `scripts/hygiene.ts` reports nothing                                               | `npm run hygiene`                               | CI           | yes             |
-| Tests                     | Every test passes on Linux and Windows with Node 22 and 24, and macOS with Node 24 | `npm test`                                      | CI           | yes             |
-| Security: code            | No CodeQL alert                                                                    | CodeQL (`security.yml`)                         | CI           | yes             |
-| Security: dependencies    | No known vulnerability without a dated exception in `osv-scanner.toml`             | osv-scanner, dependency review (`security.yml`) | CI           | yes             |
-| Coverage of changed lines | >= 80% of added executable lines covered                                           | `npm run check:coverage`                        | task end, CI | from 2026-12-05 |
-| Architecture              | Imports follow `docs/ARCHITECTURE.md`; no import cycle; src never imports tests    | `npm run check:arch` (dependency-cruiser)       | task end, CI | from 2026-12-05 |
-| Hook latency, no daemon   | p95 at most 1000 ms over 30 runs, and never over the 1500 ms hook timeout          | `npm run check:hook-latency`                    | CI           | from 2026-12-05 |
+| Dimension                 | Rule                                                                                                                      | Checked by                                      | Runs at      | Blocking        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------ | --------------- |
+| Types                     | Zero type errors                                                                                                          | `npm run typecheck`                             | task end, CI | yes             |
+| Lint                      | Zero ESLint errors                                                                                                        | `npm run lint`                                  | task end, CI | yes             |
+| Format                    | Prettier reports no file                                                                                                  | `npm run format:check`                          | task end, CI | yes             |
+| Repo rules                | `scripts/hygiene.ts` reports nothing                                                                                      | `npm run hygiene`                               | CI           | yes             |
+| Tests                     | Every test passes on Linux and Windows with Node 22 and 24; macOS with Node 24 runs too but does not block a merge (D-34) | `npm test`                                      | CI           | yes             |
+| Security: code            | No CodeQL alert                                                                                                           | CodeQL (`security.yml`)                         | CI           | yes             |
+| Security: dependencies    | No known vulnerability without a dated exception in `osv-scanner.toml`                                                    | osv-scanner, dependency review (`security.yml`) | CI           | yes             |
+| Coverage of changed lines | >= 80% of added executable lines covered                                                                                  | `npm run check:coverage`                        | task end, CI | from 2026-12-05 |
+| Architecture              | Imports follow `docs/ARCHITECTURE.md`; no import cycle; src never imports tests                                           | `npm run check:arch` (dependency-cruiser)       | task end, CI | from 2026-12-05 |
+| Hook latency, no daemon   | p95 at most 1000 ms over 30 runs, and never over the 1500 ms hook timeout                                                 | `npm run check:hook-latency`                    | CI           | from 2026-12-05 |
 
 Why these numbers:
 
@@ -62,6 +62,7 @@ A new row here is itself a floor finding (`new-exception`), so it always reaches
 | E2  | assertion-removed          | `packages/context/tests/context.test.ts`                                        | Model-written session summaries are removed (D-22, issue #33): the assertions on `aiSummarize`, the summary runner and the AI replacement go with them.                                                                             | @ankit-tiwari-dev | 2027-02-28 |
 | E3  | rule-removed               | `CONSTRAINTS.md`                                                                | The CLI was renamed to proctord: the known-gaps bullet on spawned-process coverage only changed the command name it mentions. The gap and its wording are otherwise the same.                                                       | @ankit-tiwari-dev | 2027-01-31 |
 | E4  | rule-removed               | `CONSTRAINTS.md`                                                                | The Tests row drops macOS with Node 22 (D-32): GitHub queues macOS jobs for minutes, so CI asks for one macOS machine per run. Node 22 still runs on Linux and Windows.                                                             | @ankit-tiwari-dev | 2027-01-31 |
+| E5  | rule-removed               | `CONSTRAINTS.md`                                                                | The Tests row no longer blocks a merge on macOS (D-34): GitHub often has no macOS runner for 15 minutes and cancels the job, which held every pull request. macOS still runs on each pull request and on main.                      | @ankit-tiwari-dev | 2027-01-31 |
 
 ## Known gaps
 
