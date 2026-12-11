@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="462" viewBox="0 0 1280 462" role="img" aria-labelledby="tt td">
+  <title id="tt">What the agent sees</title>
+  <desc id="td">Proctord blocks rm -rf ../shared, a force push and cat .env with a reason the agent can read, and allows git status.</desc>
+  <rect width="1280" height="462" rx="16" fill="#0b0d12"/>
+  <rect x="0.5" y="0.5" width="1279" height="461" rx="15.5" fill="none" stroke="#262b36"/>
+  <circle cx="32" cy="30" r="7" fill="#f87171"/><circle cx="56" cy="30" r="7" fill="#fbbf24"/><circle cx="80" cy="30" r="7" fill="#4ade80"/>
+  <text x="640" y="35" text-anchor="middle" fill="#5d6475" font-family="ui-sans-serif, system-ui, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15">the hook's real output · exit 2 tells the agent the call was refused</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="18">
+<text x="40" y="92"><tspan fill="#8b7df0">agent</tspan><tspan fill="#5d6475"> › Bash  </tspan><tspan fill="#e6e8ee">rm -rf ../shared</tspan></text>
+<rect x="1072" y="73" width="168" height="28" rx="14" fill="#3a1d22"/><text x="1156" y="92" text-anchor="middle" fill="#f87171" font-size="15">blocked · exit 2</text>
+<text x="64" y="122" fill="#a3a8b5">[proctord] Destructive command blocked by safety policy: recursive delete outside</text>
+<text x="64" y="148" fill="#a3a8b5">the project or of a protected location. Use targeted, non-destructive operations.</text>
+<text x="40" y="196"><tspan fill="#8b7df0">agent</tspan><tspan fill="#5d6475"> › Bash  </tspan><tspan fill="#e6e8ee">git push --force origin main</tspan></text>
+<rect x="1072" y="177" width="168" height="28" rx="14" fill="#3a1d22"/><text x="1156" y="196" text-anchor="middle" fill="#f87171" font-size="15">blocked · exit 2</text>
+<text x="64" y="226" fill="#a3a8b5">[proctord] Destructive command blocked by safety policy: force push (use</text>
+<text x="64" y="252" fill="#a3a8b5">--force-with-lease if you must rewrite your own branch).</text>
+<text x="40" y="300"><tspan fill="#8b7df0">agent</tspan><tspan fill="#5d6475"> › Bash  </tspan><tspan fill="#e6e8ee">cat .env</tspan></text>
+<rect x="1072" y="281" width="168" height="28" rx="14" fill="#3a1d22"/><text x="1156" y="300" text-anchor="middle" fill="#f87171" font-size="15">blocked · exit 2</text>
+<text x="64" y="330" fill="#a3a8b5">[proctord] Security Policy: Reading private credentials, environment secrets, or</text>
+<text x="64" y="356" fill="#a3a8b5">private keys is prohibited.</text>
+<text x="40" y="404"><tspan fill="#8b7df0">agent</tspan><tspan fill="#5d6475"> › Bash  </tspan><tspan fill="#e6e8ee">git status</tspan></text>
+<rect x="1072" y="385" width="168" height="28" rx="14" fill="#13302a"/><text x="1156" y="404" text-anchor="middle" fill="#4ade80" font-size="15">allowed · exit 0</text>
+  </g>
+</svg>

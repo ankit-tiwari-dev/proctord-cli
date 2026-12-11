@@ -1,13 +1,42 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
+  <img alt="Proctord: every tool call your coding agent makes, checked before it runs. Works with Claude Code, OpenAI Codex and OpenCode, 100% local." src=".github/assets/banner-light.svg" width="100%">
+</picture>
+
 # Proctord CLI (`proctord`)
 
-> A local supervisor for AI coding agents. It checks every tool call before it runs, keeps an audit trail, and gives each new session the context the last one left behind.
+**A local supervisor for AI coding agents.** It checks every tool call before it runs, keeps an audit trail, and gives each new session the context the last one left behind.
 
 [![CI](https://github.com/ankit-tiwari-dev/proctord-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/ankit-tiwari-dev/proctord-cli/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/proctord?color=6d5ce7)](https://www.npmjs.com/package/proctord)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.18-blue)](https://nodejs.org)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Docs:** <https://ankit-tiwari-dev.github.io/proctord-cli/>
+[Docs](https://ankit-tiwari-dev.github.io/proctord-cli/) · [Quickstart](https://ankit-tiwari-dev.github.io/proctord-cli/start/quickstart/) · [Rules](https://ankit-tiwari-dev.github.io/proctord-cli/reference/rules/) · [Dashboard](https://github.com/ankit-tiwari-dev/Proctord) · [Limits](https://ankit-tiwari-dev.github.io/proctord-cli/concepts/limits/) · [FAQ](https://ankit-tiwari-dev.github.io/proctord-cli/faq/)
+
+</div>
+
+```bash
+npm install -g proctord
+proctord init --agent claude   # or codex, opencode, all
+```
+
+<p align="center">
+  <img alt="Terminal: Proctord blocks rm -rf ../shared, git push --force origin main and cat .env with a reason the agent can read (exit 2), and allows git status (exit 0)." src=".github/assets/terminal.svg" width="100%">
+</p>
 
 Proctord hooks into Claude Code, OpenAI Codex and OpenCode. Before the agent runs a tool, the hook asks Proctord, and Proctord answers in one of four ways: allow, deny with a reason the agent can read, ask the human, or allow with an instruction. Everything runs on your machine, and nothing is sent anywhere.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/dashboard-dark.png">
+    <img alt="The Proctord dashboard: tool calls, blocked calls and calls waiting on you, a chart of calls per hour by verdict, the rules that fired, and a live stream of every call." src=".github/assets/dashboard-light.png" width="100%">
+  </picture>
+  <br>
+  <em>The optional <a href="https://github.com/ankit-tiwari-dev/Proctord">dashboard</a> shows every call live, from the same local audit trail.</em>
+</p>
 
 ## How it works
 
