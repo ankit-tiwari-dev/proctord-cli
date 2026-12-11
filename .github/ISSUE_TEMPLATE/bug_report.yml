@@ -1,0 +1,54 @@
+name: Bug report
+description: Something proctord did wrong, or a call it blocked or allowed by mistake.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A way for an agent to get around the supervisor, or a secret that reached the audit log, is a vulnerability: report it privately through SECURITY.md instead.
+        Before pasting output or audit-log rows, remove any keys, tokens or private paths.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What proctord did, and what you expected it to do.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The commands you ran, or the tool call the agent made (for example the Bash command).
+      placeholder: |
+        1. proctord init --agent claude
+        2. Ask the agent to ...
+        3. The hook ...
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The hook's message, `proctord status`, or the error. Redact secrets first.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: proctord version or commit
+      placeholder: "0.3.0, or a commit sha"
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent
+      options: ["Claude Code", "Codex", "OpenCode", "Other"]
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS and Node version
+      placeholder: "Windows 11, Node 24.1"
+    validations:
+      required: true
