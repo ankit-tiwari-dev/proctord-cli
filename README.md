@@ -40,21 +40,14 @@ Proctord hooks into Claude Code, OpenAI Codex and OpenCode. Before the agent run
 
 ## How it works
 
-```mermaid
-flowchart TD
-    Agent["Coding agent"] -->|before each tool call| Hook["proctord hook"]
-    Hook -->|daemon running| Daemon["Per-project daemon (named pipe / Unix socket)"]
-    Hook -->|no daemon| Local["Same rules, evaluated in the hook process"]
-    Daemon --> Rules["Policy engine"]
-    Local --> Rules
-    Rules -->|exit 0| Allow["Allow"]
-    Rules -->|exit 2 + reason| Deny["Deny"]
-    Daemon --> Audit["SQLite audit trail (secrets redacted)"]
-    Daemon --> Context["Session context: intents, summaries, handoffs, memory"]
-    Context -->|SessionStart| Agent
-```
+1. Before each tool call, the agent runs `proctord hook`.
+2. The hook asks the per-project daemon, or applies the same rules itself when no daemon is running.
+3. The policy engine answers: allow (exit 0), deny with a reason (exit 2), ask you, or allow with an instruction.
+4. The daemon records the call in a local SQLite audit trail, with secrets redacted, and keeps the context the next session starts with.
 
 Package layout, state paths and the full request flow: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+Guides: [stop Claude Code reading `.env` files](https://ankit-tiwari-dev.github.io/proctord-cli/guides/block-env-files/) · [block `git push --force`](https://ankit-tiwari-dev.github.io/proctord-cli/guides/block-force-push/).
 
 ## What it does
 

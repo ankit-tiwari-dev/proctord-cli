@@ -10,7 +10,8 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "Proctord",
-      description: "Rules and a supervisor for AI coding agents. Every tool call is checked before it runs.",
+      description:
+        "Guardrails for AI coding agents. Proctord checks every Claude Code, Codex and OpenCode tool call before it runs.",
       favicon: "/favicon.svg",
       customCss: ["./src/styles/theme.css"],
       social: [{ icon: "github", label: "GitHub", href: repo }],
@@ -22,6 +23,8 @@ export default defineConfig({
         {
           label: "Guides",
           items: [
+            "guides/block-env-files",
+            "guides/block-force-push",
             "guides/rules",
             "guides/design-rules",
             "guides/supervisor",

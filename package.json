@@ -1,20 +1,26 @@
 {
   "name": "proctord",
   "version": "0.4.0",
-  "description": "Rules and a supervisor for AI coding agents: blocks risky tool calls, asks you before others, and records every call in a local audit log.",
+  "description": "Guardrails for AI coding agents (Claude Code, Codex, OpenCode): blocks risky commands and .env reads, asks before others, and keeps a local audit log.",
   "keywords": [
-    "ai",
-    "agents",
+    "proctord",
+    "ai-agents",
+    "ai-coding-agent",
+    "ai-safety",
+    "claude",
     "claude-code",
+    "claude-code-hooks",
     "codex",
     "opencode",
     "guardrails",
     "policy",
     "hooks",
-    "audit",
+    "audit-log",
+    "security",
+    "cli",
     "supervisor"
   ],
-  "homepage": "https://github.com/ankit-tiwari-dev/proctord-cli#readme",
+  "homepage": "https://ankit-tiwari-dev.github.io/proctord-cli/",
   "bugs": {
     "url": "https://github.com/ankit-tiwari-dev/proctord-cli/issues",
     "email": "proctord.dev@gmail.com"

@@ -1,6 +1,9 @@
 ---
 title: Proctord
-description: Rules and a supervisor for AI coding agents. Every tool call is checked before it runs.
+description: Free, open source guardrails for Claude Code, Codex and OpenCode. Proctord blocks risky commands and .env reads before they run, and keeps a local audit log.
+head:
+  - tag: title
+    content: "Proctord: guardrails for Claude Code, Codex and OpenCode"
 template: splash
 hero:
   tagline: Rules and a supervisor for AI coding agents. Proctord checks every tool call before it runs, keeps a local audit trail, and gives each new session the context the last one left behind.
@@ -38,3 +41,9 @@ proctord init --agent claude   # claude | codex | opencode | all
     redacted. Nothing is sent anywhere.
   </Card>
 </CardGrid>
+
+## Common problems it solves
+
+- [Stop Claude Code reading `.env` files](guides/block-env-files/)
+- [Block `git push --force` from an agent](guides/block-force-push/)
+- [Enforce design decisions while the agent works](guides/design-rules/)
