@@ -13,6 +13,12 @@ export default defineConfig({
       description:
         "Guardrails for AI coding agents. Proctord checks every Claude Code, Codex and OpenCode tool call before it runs.",
       favicon: "/favicon.svg",
+      head: [
+        {
+          tag: "meta",
+          attrs: { name: "google-site-verification", content: "65ixpdatE_TSvqlVLYu-IdqmROltFHuHYNM8LXRb50k" },
+        },
+      ],
       customCss: ["./src/styles/theme.css"],
       social: [{ icon: "github", label: "GitHub", href: repo }],
       editLink: { baseUrl: `${repo}/edit/main/website/` },
