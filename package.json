@@ -1,6 +1,6 @@
 {
   "name": "proctord",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Guardrails for AI coding agents (Claude Code, Codex, OpenCode): blocks risky commands and .env reads, asks before others, and keeps a local audit log.",
   "keywords": [
     "proctord",
