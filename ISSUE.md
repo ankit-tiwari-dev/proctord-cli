@@ -399,11 +399,12 @@ Covers ISSUE.md I-11 (the verification report always says lint passed): lint now
 - **Fix:** Dependabot skips major versions of `typescript` and `@types/node`; move those by hand when the tools support them. All GitHub Actions updates come in one PR.
 - **Verification:** Dependabot rebuilds its open PRs under the new rules. The dev-dependency PR then holds only the minor updates, and the CodeQL PR updates both steps; each must pass CI before it is merged.
 
-## I-57 · FOUND · Dependabot alert: minimatch denial of service (GHSA-g3hv-75wg-m249)
+## I-57 · FIXED · Dependabot alert: minimatch denial of service (GHSA-g3hv-75wg-m249)
 
 - **Symptoms:** a moderate alert for `minimatch` 10.2.6. A crafted glob pattern can make matching take very long.
 - **Root cause:** `eslint`, `@eslint/config-array` and `@typescript-eslint/typescript-estree` require `minimatch ^10`, even in their latest releases; the fix is in 11.0.1. It is a development dependency only: it runs inside the linter, on glob patterns this repo writes, and is not part of what ships.
-- **Fix (waiting):** none yet. It clears when those packages move to minimatch 11, and Dependabot will propose that update. Forcing 11 with an npm `overrides` entry would run the linters on a major version they were not tested with. The alert stays open rather than dismissed, so it is not forgotten.
+- **Fix:** ESLint and typescript-eslint moved to minimatch 11, so their normal updates cleared it without an override.
+- **Verification:** `npm ls minimatch` shows one version, 11.0.33, and `npm audit` reports nothing.
 
 ## I-58 · FIXED · The daemon test failed on Windows with EPERM when removing its folder
 
@@ -558,3 +559,10 @@ Covers ISSUE.md I-11 (the verification report always says lint passed): lint now
 - **Root cause:** `verifyTurn()` checked every Stop in the session against the approved spec, with no sign that the developer had asked for more since.
 - **Fix:** the approved spec records the prompt number of its `go`; when more prompts followed, the verifier is told how many and checks only listed and written decisions, not scope.
 - **Verification:** `regression: requests made after the spec was approved widen its scope for the verifier` in `packages/supervisor/tests/verifier.test.ts` failed before the fix.
+
+## I-80 · FIXED · The vulnerability scan failed on domutils, minimatch and nonrecursive-glob-match
+
+- **Symptoms:** the OSV job failed on `main` from 28 December 2026, and so on every pull request, with advisories against `domutils` 3.2.2 (docs site) and `minimatch` 11.0.10 with `@isaacs/nonrecursive-glob-match` 1.1.0 (linters).
+- **Root cause:** new advisories against unchanged lockfiles. `minimatch` had fixed releases inside the ranges already asked for. `domutils` is fixed only in 4.1.0, and `svgo` (through `astro`) asks for `css-select` 6, which needs `domutils` 3.
+- **Fix:** `package-lock.json` takes the fixed in-range releases. `website/package.json` overrides `css-select` to 7.0.0, which asks for `domutils` 4; drop the override when `svgo` asks for `css-select` 7. The `picomatch` exception in `osv-scanner.toml` is gone because its advisory was withdrawn.
+- **Verification:** `npm audit` reports nothing for either lockfile, the docs site builds, and `svgo` still inlines styles by selector with the overridden `css-select`.
