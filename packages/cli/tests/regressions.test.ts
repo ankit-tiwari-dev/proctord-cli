@@ -294,3 +294,19 @@ test("the Claude Code version is read from the program on PATH, and from the pac
     cleanup();
   }
 });
+
+test("regression: status shows the running daemon's real version, the one --version prints", () => {
+  const s = scratch("daemon-version");
+  try {
+    assert.equal(cli(s.dir, s.home, ["init", "--agent", "codex"]).code, 0);
+    const started = cli(s.dir, s.home, ["start"]);
+    assert.equal(started.code, 0, started.out);
+    const version = cli(s.dir, s.home, ["--version"]).out.trim();
+    assert.match(version, /^\d+\.\d+\.\d+/);
+    const status = cli(s.dir, s.home, ["status"]).out;
+    assert.ok(status.includes(`responding (v${version})`), status);
+  } finally {
+    cli(s.dir, s.home, ["stop"]);
+    s.cleanup();
+  }
+});

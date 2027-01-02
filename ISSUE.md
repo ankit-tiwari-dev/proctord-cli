@@ -575,3 +575,10 @@ Covers ISSUE.md I-11 (the verification report always says lint passed): lint now
 - **Root cause:** Claude Code sends `PostToolUseFailure`, not `PostToolUse`, when a call it started fails (seen with 2.1.358). `proctord init` registered only `PostToolUse`, and the payload reader did not know the other name.
 - **Fix:** `init` registers the event when Claude Code is 2.1.101 or later (D-35), and it is stored as `post_tool` with its `error`. `toolOutcome()` in `packages/core/src/hook-payload.ts` tells failures apart by the call and the first error line after `Exit code N`; a call the developer interrupted is recorded but not counted. Existing projects need `proctord init` once more.
 - **Verification:** the `regression:` tests on failed calls in `packages/daemon/tests/regressions.test.ts` failed before the fix; the one on `init` is in `packages/cli/tests/regressions.test.ts`.
+
+## I-82 · FIXED · `proctord status` showed v0.2.0 for every release
+
+- **Symptoms:** `proctord status` printed `Health: responding (v0.2.0)` with 0.4.2 installed, and `daemon.lock` held the same number.
+- **Root cause:** the daemon had its own version constant, written by hand and never changed by a release.
+- **Fix:** the CLI and the daemon both read `PROCTORD_VERSION` (`packages/core/src/version.ts`), which comes from the root `package.json`.
+- **Verification:** `regression: status shows the running daemon's real version, the one --version prints` in `packages/cli/tests/regressions.test.ts` (old: `v0.2.0`).
