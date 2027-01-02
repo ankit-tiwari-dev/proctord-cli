@@ -19,7 +19,6 @@
     "@proctord/daemon": "0.1.0",
     "@proctord/agent-adapters": "0.1.0",
     "@proctord/intent": "0.1.0",
-    "@proctord/verifier": "0.1.0",
     "@proctord/explanation": "0.1.0"
   },
   "scripts": {

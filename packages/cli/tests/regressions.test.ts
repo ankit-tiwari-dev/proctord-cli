@@ -69,41 +69,14 @@ function repoWithChange(dir: string): void {
   writeFileSync(join(dir, "src", "auth.ts"), "export const x = 1;\nexport function login() { return 'jwt_token'; }\n");
 }
 
-test("regression: verify exits non-zero and prints NOT RUN when no check ran, using the real git diff", () => {
+test("regression: the removed verify command fails, says so and creates nothing", () => {
   const s = scratch("verify");
-  try {
-    repoWithChange(s.dir);
-    assert.equal(cli(s.dir, s.home, ["init"]).code, 0);
-    cli(s.dir, s.home, ["spec", "approve", "dev"]);
-    const r = cli(s.dir, s.home, ["verify"]);
-    assert.notEqual(r.code, 0, r.out);
-    assert.match(r.out, /Test Suite Execution:\s+NOT RUN/);
-    assert.doesNotMatch(r.out, /Status:\s+PASSED/);
-    // The working-tree diff reached the verifier: it saw the one changed file.
-    assert.match(r.out, /1 file\(s\) in the working-tree diff/);
-  } finally {
-    s.cleanup();
-  }
-});
-
-test("regression: verify without a spec exits 1 and creates nothing", () => {
-  const s = scratch("nospec");
   try {
     const r = cli(s.dir, s.home, ["verify"]);
     assert.equal(r.code, 1, r.out);
-    assert.match(r.out, /no spec found, run proctord init/i);
+    assert.match(r.out, /`proctord verify` was removed in 0\.5\.0/);
+    assert.doesNotMatch(r.out, /USAGE:/);
     assert.equal(existsSync(join(s.dir, ".proctord")), false);
-  } finally {
-    s.cleanup();
-  }
-});
-
-test("regression: verify says clearly when the spec is not approved", () => {
-  const s = scratch("draft");
-  try {
-    assert.equal(cli(s.dir, s.home, ["init"]).code, 0);
-    const r = cli(s.dir, s.home, ["verify"]);
-    assert.match(r.out, /spec is NOT APPROVED/);
   } finally {
     s.cleanup();
   }

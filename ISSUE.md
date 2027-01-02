@@ -327,10 +327,11 @@ Covers ISSUE.md I-11 (the verification report always says lint passed): lint now
   - **Nested `.proctord` globs:** `globMayReach` now matches a relative protected path at any depth, as the literal check's unanchored globs already did, so `rm -rf sub/.proc*` is denied. The shell's dotfile rule still keeps `build/*` from matching.
 - **Verification:** `packages/policy-engine/tests/cheap-bypasses.test.ts`. Five `regression:` tests fail on the old rules. `ordinary process control stays allowed` pins `pkill -f vite`, `kill 1234`, `pgrep -f daemon-run` and other everyday commands.
 
-## I-47 · FOUND · `proctord verify` from the CLI can never pass
+## I-47 · FIXED · `proctord verify` from the CLI can never pass
 
 - **Symptoms:** since I-33, a check with no command is `NOT RUN`, and the result is at best `NEEDS_ATTENTION` with exit 1. The CLI has no way to name the test, typecheck or lint command, so every CLI run exits 1.
-- **Fix (decided, D-20):** `proctord verify` and the `verifier` package are removed; Proctord does not grade an agent's work. Closes when the removal lands. (Superseded proposal: the owner chooses where those commands are configured, for example `.proctord/policies.json`.) On Windows, `runShellCommand` in `packages/verifier/src/deterministic-runner.ts` also breaks a command that contains quotes; fix it at the same time.
+- **Fix (D-20):** `proctord verify` and the `verifier` package are removed; the old command name exits 1 and says so. Checking work against the spec is the Supervisor's job (D-30).
+- **Verification:** `regression: the removed verify command fails, says so and creates nothing` in `packages/cli/tests/regressions.test.ts` failed before the removal.
 
 ## I-48 · FIXED · A crash in the hook still allowed the tool call outside CI
 

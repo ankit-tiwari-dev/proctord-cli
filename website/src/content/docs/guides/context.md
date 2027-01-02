@@ -1,6 +1,6 @@
 ---
 title: Context between sessions
-description: Handoffs, project memory, specs and verification.
+description: Handoffs, project memory, and specs.
 ---
 
 A new agent session starts knowing nothing. Proctord records what each session was asked to do, summarises it, and gives the next session a short **context pack** when it starts.
@@ -31,17 +31,16 @@ proctord memory list
 proctord memory rm <id>
 ```
 
-## Specs and verification
+## Specs
 
 `proctord init` creates `.proctord/spec.md`: a goal and acceptance criteria for the work.
 
 ```bash
 proctord spec show
 proctord spec approve "<your name>"
-proctord verify
 ```
 
-`verify` runs deterministic checks plus an audit of each acceptance criterion, which needs file-and-line evidence.
+In Claude Code, the [Supervisor](../supervisor/) checks changed files against the approved spec when the agent finishes.
 
 ## Understand a change
 

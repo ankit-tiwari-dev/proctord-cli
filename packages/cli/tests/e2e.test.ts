@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { handleInit } from "../src/commands/init.ts";
 import { handleSpecCommand } from "../src/commands/spec.ts";
-import { handleVerifyCommand } from "../src/commands/verify.ts";
 import { handleExplainCommand } from "../src/commands/explain.ts";
 import { handleAuditCommand } from "../src/commands/audit.ts";
 import { SupervisorDaemon } from "../../daemon/src/index.ts";
@@ -11,7 +10,7 @@ import { rmSync, existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-test("FULL E2E INTEGRATION: Init -> Spec -> Supervise -> Block Tamper -> Verify -> Audit", async () => {
+test("FULL E2E INTEGRATION: Init -> Spec -> Supervise -> Block Attack -> Explain -> Audit", async () => {
   const tmpProject = mkdtempSync(join(tmpdir(), "proctord-e2e-"));
   let daemon: SupervisorDaemon | undefined;
 
@@ -66,7 +65,7 @@ test("FULL E2E INTEGRATION: Init -> Spec -> Supervise -> Block Tamper -> Verify 
     assert.equal(safeRes.exitCode, 0);
     assert.equal(safeRes.decision, "ALLOW");
 
-    // 6. Run Independent Verification
+    // 6. Run Delta Explanation
     const diff = `diff --git a/src/auth.ts b/src/auth.ts
 new file mode 100644
 --- /dev/null
@@ -77,18 +76,6 @@ new file mode 100644
 +}
 `;
 
-    const verify = handleVerifyCommand({
-      projectPath: tmpProject,
-      diffUnified: diff,
-    });
-    const verifyOutput = verify.output;
-
-    assert.ok(verifyOutput.includes("PROCTORD VERIFICATION REPORT"));
-    assert.ok(verifyOutput.includes("TIER 1: DETERMINISTIC SYSTEM CHECKS"));
-    // No test, typecheck or lint command was given, so the run is not verified.
-    assert.equal(verify.exitCode, 1);
-
-    // 7. Run Delta Explanation
     const explainOutput = handleExplainCommand({
       diffUnified: diff,
       quiz: true,
@@ -97,7 +84,7 @@ new file mode 100644
     assert.ok(explainOutput.output.includes("PROCTORD DELTA EXPLANATION"));
     assert.ok(explainOutput.output.includes("MODIFIED SYMBOLS & BLAST RADIUS"));
 
-    // 8. Query Audit Trail
+    // 7. Query Audit Trail
     const auditList = handleAuditCommand("list", [], tmpProject);
     assert.equal(auditList.exitCode, 0, auditList.output);
   } finally {
