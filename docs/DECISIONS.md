@@ -421,6 +421,6 @@ One entry per decision: what we chose, why, and what we gave up. Append new entr
 
 ## D-35 · `init` registers Claude Code's failed-call hook only on versions that ignore unknown hook names
 
-- **Decision:** `proctord init` runs `claude --version` and adds the `PostToolUseFailure` hook only for 2.1.101 or later. For an older version, or one it cannot read, it installs every other hook and says what is missing.
+- **Decision:** `proctord init` reads the version (`claude --version`, or the installed package behind npm's Windows shim, which would need a shell to run) and adds the `PostToolUseFailure` hook only for 2.1.101 or later. For an older version, or one it cannot read, it installs every other hook and says what is missing.
 - **Why:** before 2.1.101, Claude Code ignored a whole settings file that named a hook event it did not know (its changelog), which would switch off every Proctord hook without a word. Missing failures in the log is the smaller loss.
 - **Cost:** `init` starts the `claude` program once, with `--version` only: no model and no prompt. Someone who uses Claude Code only inside an editor, with no `claude` on PATH, does not get the hook.

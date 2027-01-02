@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { handleInit } from "../src/commands/init.ts";
-import { claudeVersion } from "../src/lib/claude-version.ts";
+import { claudeVersion, claudeVersionAt } from "../src/lib/claude-version.ts";
 import { DEFAULT_PROJECT_CONFIG } from "../../policy-engine/src/config.ts";
 import { removeDirSync } from "./remove-dir.ts";
 
@@ -287,23 +287,30 @@ test("regression: init registers Claude Code's failed-call hook only where an un
   }
 });
 
-test("the Claude Code version is read from the program on PATH", () => {
+test("the Claude Code version is read from the program on PATH, and from the package behind npm's Windows shim", () => {
   const { dir, cleanup } = scratch("claude-version");
   try {
-    const windows = process.platform === "win32";
-    const fake = (body: string) => {
-      const path = join(dir, windows ? "claude.cmd" : "claude");
-      writeFileSync(path, windows ? `@echo off\r\n${body}\r\n` : `#!/bin/sh\n${body}\n`);
-      chmodSync(path, 0o755);
-    };
-    const env = { ...process.env, PATH: dir, Path: dir };
-    assert.equal(claudeVersion(env), undefined, "not installed");
-    fake("echo 2.1.358 (Claude Code)");
-    assert.equal(claudeVersion(env), "2.1.358");
-    fake("echo something else");
-    assert.equal(claudeVersion(env), undefined);
-    fake("exit 1");
-    assert.equal(claudeVersion(env), undefined);
+    assert.equal(claudeVersion({ PATH: dir }), undefined, "not installed");
+
+    const shim = join(dir, "claude.cmd");
+    writeFileSync(shim, "@echo off\r\n");
+    assert.equal(claudeVersionAt(shim), undefined, "a shim with no package beside it");
+    const manifest = join(dir, "node_modules", "@anthropic-ai", "claude-code");
+    mkdirSync(manifest, { recursive: true });
+    writeFileSync(join(manifest, "package.json"), '{"version":"2.1.358"}');
+    assert.equal(claudeVersionAt(shim), "2.1.358");
+    if (process.platform === "win32") assert.equal(claudeVersion({ PATH: dir }), "2.1.358");
+
+    assert.equal(claudeVersionAt(process.execPath), undefined, "Node prints v1.2.3, not a Claude Code version");
+    assert.equal(claudeVersionAt(join(dir, "missing")), undefined);
+    if (process.platform !== "win32") {
+      const program = join(dir, "claude");
+      writeFileSync(program, "#!/bin/sh\necho '2.1.358 (Claude Code)'\n");
+      chmodSync(program, 0o755);
+      assert.equal(claudeVersion({ PATH: dir }), "2.1.358");
+      writeFileSync(program, "#!/bin/sh\nexit 1\n");
+      assert.equal(claudeVersion({ PATH: dir }), undefined);
+    }
   } finally {
     cleanup();
   }
