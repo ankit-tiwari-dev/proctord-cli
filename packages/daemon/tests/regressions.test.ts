@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { normalizeHookPayload } from "../../core/src/index.ts";
 import { SupervisorDaemon } from "../src/index.ts";
 
 // An empty project per test, so rules never read this repo's branch or config.
@@ -94,4 +95,87 @@ test("regression: a stored event records the rule that decided it", () => {
   assert.ok(verdict.matchedRuleId, "the daemon names the rule in its reply");
   const [event] = daemon.getStorage().listEventsForSession("r");
   assert.equal(event.ruleId, verdict.matchedRuleId);
+});
+
+/** What Claude Code 2.1.358 writes to the hook when a command exits non-zero. */
+const claudeFailure = (dir: string, command: string, error: string, over: Record<string, unknown> = {}) =>
+  normalizeHookPayload(
+    "PostToolUseFailure",
+    {
+      session_id: "c",
+      transcript_path: "t.jsonl",
+      cwd: dir,
+      hook_event_name: "PostToolUseFailure",
+      tool_name: "Bash",
+      tool_input: { command, description: "Run it" },
+      error,
+      is_interrupt: false,
+      ...over,
+    },
+    dir,
+  );
+
+/** The decision on the next call after these failed ones. */
+function afterFailures(failures: [command: string, error: string, over?: Record<string, unknown>][]) {
+  const dir = project();
+  const daemon = new SupervisorDaemon({ projectPath: dir, dbPath: ":memory:" });
+  for (const [command, error, over] of failures) daemon.handleHookPayload(claudeFailure(dir, command, error, over));
+  const next = daemon.handleHookPayload({
+    hookEventName: "PreToolUse",
+    sessionId: "c",
+    cwd: dir,
+    toolName: "Bash",
+    toolInput: { command: "npm run lint" },
+  });
+  return { next, events: daemon.getStorage().listEventsForSession("c") };
+}
+
+test("regression: a failed Claude Code call is recorded as a finished call with its error", () => {
+  const { events } = afterFailures([["npm test", "Exit code 1\nError: boom"]]);
+  assert.equal(events[0].eventType, "post_tool");
+  assert.equal(events[0].policyVerdict, "ALLOW");
+  assert.deepEqual(events[0].toolInput, { command: "npm test", description: "Run it" });
+  assert.deepEqual(events[0].toolOutput, { error: "Exit code 1\nError: boom" });
+});
+
+test("regression: the same Claude Code failure three times in a row trips the loop breaker", () => {
+  const fail: [string, string] = ["npm test", "Exit code 1\nError: Cannot find module 'x'"];
+  const { next } = afterFailures([fail, fail, fail]);
+  assert.equal(next.decision, "REQUIRE_MANUAL_APPROVAL");
+  assert.match(next.stderrMessage ?? next.steeringInstruction ?? "", /Same failure repeated 3|loop breaker/i);
+  assert.equal(afterFailures([fail, fail]).next.decision, "ALLOW");
+});
+
+test("failures that share only their exit code are different failures", () => {
+  const { next } = afterFailures([
+    ["npm test", "Exit code 1"],
+    ["npm run build", "Exit code 1"],
+    ["node check.mjs", "Exit code 1"],
+  ]);
+  assert.equal(next.decision, "ALLOW");
+  const { next: changing } = afterFailures([
+    ["npm test", "Exit code 1\nError: a"],
+    ["npm test", "Exit code 1\nError: b"],
+    ["npm test", "Exit code 1\nError: c"],
+  ]);
+  assert.equal(changing.decision, "ALLOW");
+});
+
+test("a call the developer interrupted is not a failure of the agent's", () => {
+  const stopped: [string, string, Record<string, unknown>] = [
+    "npm test",
+    "Interrupted by user",
+    { is_interrupt: true },
+  ];
+  const { next, events } = afterFailures([stopped, stopped, stopped]);
+  assert.equal(next.decision, "ALLOW");
+  assert.deepEqual(events[0].toolOutput, { error: "Interrupted by user", is_interrupt: true });
+});
+
+test("the loop breaker's reason does not repeat the command, which may hold a secret", () => {
+  const fail: [string, string] = ["deploy --token hunter2", "Exit code 1"];
+  const { events } = afterFailures([fail, fail, fail]);
+  const reason = events[events.length - 1].policyReason ?? "";
+  assert.match(reason, /Bash: Exit code 1/);
+  assert.doesNotMatch(reason, /hunter2/);
 });

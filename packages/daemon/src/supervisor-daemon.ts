@@ -6,7 +6,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { performance } from "node:perf_hooks";
 import {
-  detectToolFailure,
+  toolOutcome,
   type AgentHookPayload,
   type AgentType,
   type DaemonControlFrame,
@@ -296,9 +296,9 @@ export class SupervisorDaemon {
 
     if (payload.hookEventName === "UserPromptSubmit") {
       breaker.resetForNewPrompt();
-    } else if (payload.hookEventName === "PostToolUse") {
-      const outcome = detectToolFailure(payload.toolName, payload.toolResponse);
-      breaker.recordExecutionResult(!outcome.failed, outcome.signature);
+    } else if (payload.hookEventName === "PostToolUse" || payload.hookEventName === "PostToolUseFailure") {
+      const outcome = toolOutcome(payload);
+      if (outcome) breaker.recordExecutionResult(!outcome.failed, outcome.signature, outcome.label);
     } else if (payload.hookEventName === "SessionEnd") {
       try {
         this.storage.updateSessionStatus(sessionId, "completed");

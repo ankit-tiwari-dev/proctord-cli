@@ -1,11 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { handleInit } from "../src/commands/init.ts";
+import { claudeVersion } from "../src/lib/claude-version.ts";
 import { DEFAULT_PROJECT_CONFIG } from "../../policy-engine/src/config.ts";
 import { removeDirSync } from "./remove-dir.ts";
 
@@ -245,6 +256,54 @@ test("init creates its .gitignore and policies.json once and never overwrites th
     mkdirSync(policies);
     assert.equal(handleInit({ projectPath: dir, agent: "claude" }).success, true);
     assert.equal(statSync(policies).isDirectory(), true);
+  } finally {
+    cleanup();
+  }
+});
+
+test("regression: init registers Claude Code's failed-call hook only where an unknown hook name is harmless", () => {
+  const { dir, cleanup } = scratch("init-failure-hook");
+  try {
+    const init = (version: string | undefined) => {
+      const { message } = handleInit({ projectPath: dir, agent: "claude", claudeVersion: () => version });
+      const settings = JSON.parse(readFileSync(join(dir, ".claude", "settings.local.json"), "utf8"));
+      return { message, hooks: settings.hooks as Record<string, unknown> };
+    };
+    for (const version of ["2.1.101", "2.1.358", "2.2.0", "3.0.0"]) {
+      const { message, hooks } = init(version);
+      assert.match(JSON.stringify(hooks.PostToolUseFailure), /hook PostToolUseFailure/, version);
+      assert.doesNotMatch(message, /failed calls/, version);
+    }
+    const old = init("2.1.100");
+    assert.equal("PostToolUseFailure" in old.hooks, false, "an older version would ignore the whole settings file");
+    assert.ok(old.hooks.PreToolUse);
+    assert.match(old.message, /2\.1\.100.*2\.1\.101.*failed calls/);
+
+    const unknown = init(undefined);
+    assert.equal("PostToolUseFailure" in unknown.hooks, false);
+    assert.match(unknown.message, /version could not be read.*failed calls/);
+  } finally {
+    cleanup();
+  }
+});
+
+test("the Claude Code version is read from the program on PATH", () => {
+  const { dir, cleanup } = scratch("claude-version");
+  try {
+    const windows = process.platform === "win32";
+    const fake = (body: string) => {
+      const path = join(dir, windows ? "claude.cmd" : "claude");
+      writeFileSync(path, windows ? `@echo off\r\n${body}\r\n` : `#!/bin/sh\n${body}\n`);
+      chmodSync(path, 0o755);
+    };
+    const env = { ...process.env, PATH: dir, Path: dir };
+    assert.equal(claudeVersion(env), undefined, "not installed");
+    fake("echo 2.1.358 (Claude Code)");
+    assert.equal(claudeVersion(env), "2.1.358");
+    fake("echo something else");
+    assert.equal(claudeVersion(env), undefined);
+    fake("exit 1");
+    assert.equal(claudeVersion(env), undefined);
   } finally {
     cleanup();
   }

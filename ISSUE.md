@@ -566,3 +566,10 @@ Covers ISSUE.md I-11 (the verification report always says lint passed): lint now
 - **Root cause:** new advisories against unchanged lockfiles. `minimatch` had fixed releases inside the ranges already asked for. `domutils` is fixed only in 4.1.0, and `svgo` (through `astro`) asks for `css-select` 6, which needs `domutils` 3.
 - **Fix:** `package-lock.json` takes the fixed in-range releases. `website/package.json` overrides `css-select` to 7.0.0, which asks for `domutils` 4; drop the override when `svgo` asks for `css-select` 7. The `picomatch` exception in `osv-scanner.toml` is gone because its advisory was withdrawn.
 - **Verification:** `npm audit` reports nothing for either lockfile, the docs site builds, and `svgo` still inlines styles by selector with the overridden `css-select`.
+
+## I-81 · FIXED · A failed Claude Code call left no result in the audit trail
+
+- **Symptoms:** in Claude Code, a command that exited non-zero showed as started and never as finished, and the loop breaker never counted a failure, so three identical failures in a row did not ask the developer.
+- **Root cause:** Claude Code sends `PostToolUseFailure`, not `PostToolUse`, when a call it started fails (seen with 2.1.358). `proctord init` registered only `PostToolUse`, and the payload reader did not know the other name.
+- **Fix:** `init` registers the event when Claude Code is 2.1.101 or later (D-35), and it is stored as `post_tool` with its `error`. `toolOutcome()` in `packages/core/src/hook-payload.ts` tells failures apart by the call and the first error line after `Exit code N`; a call the developer interrupted is recorded but not counted. Existing projects need `proctord init` once more.
+- **Verification:** the `regression:` tests on failed calls in `packages/daemon/tests/regressions.test.ts` failed before the fix; the one on `init` is in `packages/cli/tests/regressions.test.ts`.

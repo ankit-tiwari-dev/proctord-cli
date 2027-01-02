@@ -7,6 +7,7 @@ const EVENT_ALIASES: Record<string, HookEventName> = {
   posttooluse: "PostToolUse",
   post_tool_use: "PostToolUse",
   aftertool: "PostToolUse",
+  posttoolusefailure: "PostToolUseFailure",
   userpromptsubmit: "UserPromptSubmit",
   user_prompt_submit: "UserPromptSubmit",
   beforesubmitprompt: "UserPromptSubmit",
@@ -88,6 +89,33 @@ export function detectToolFailure(
   return { failed: true, signature: `${toolName}:${firstLine(detail)}` };
 }
 
+const EXIT_CODE_LINE = /^exit code \d+$/i;
+
+/**
+ * How a finished call ended, for the loop breaker; undefined when it says nothing about the agent, because the
+ * developer interrupted the call. `label` is the part of `signature` that is safe to show: it leaves the command out.
+ */
+export function toolOutcome(
+  payload: AgentHookPayload,
+): { failed: boolean; signature?: string; label?: string } | undefined {
+  if (payload.hookEventName !== "PostToolUseFailure") return detectToolFailure(payload.toolName, payload.toolResponse);
+  const response = (payload.toolResponse ?? {}) as Record<string, unknown>;
+  if (response.is_interrupt === true) return undefined;
+  // Claude Code's errors start with "Exit code 1", so that line alone would make different failures look the same.
+  const lines = String(response.error)
+    .split(/\r?\n/)
+    .map((line) => line.trim());
+  const detail =
+    firstLine(lines.filter((line) => !EXIT_CODE_LINE.test(line)).join("\n")) || firstLine(lines.join("\n"));
+  const input = payload.toolInput;
+  const target = typeof input === "object" ? pick(input, "command", "file_path", "path", "notebook_path") : input;
+  return {
+    failed: true,
+    signature: JSON.stringify([payload.toolName, target ?? input, detail]),
+    label: `${payload.toolName}: ${detail}`,
+  };
+}
+
 function firstLine(text: string): string {
   const line = text.split(/\r?\n/).find((l) => l.trim().length > 0) ?? "";
   return line.trim().slice(0, 160);
@@ -112,13 +140,21 @@ export function normalizeHookPayload(
 
   const stopActive = pick(raw, "stop_hook_active", "stopHookActive");
 
+  const toolResponse =
+    hookEventName === "PostToolUseFailure"
+      ? {
+          error: asString(raw.error) ?? "The call failed without an error message",
+          ...(raw.is_interrupt === true ? { is_interrupt: true } : {}),
+        }
+      : asInput(pick(raw, "tool_response", "toolResponse", "tool_output", "output", "result"));
+
   return {
     hookEventName,
     cwd: asString(pick(raw, "cwd", "workspace_root", "directory")) ?? fallbackCwd,
     sessionId: asString(pick(raw, "session_id", "sessionId", "sessionID", "conversation_id")),
     toolName: asString(pick(raw, "tool_name", "toolName", "tool")),
     toolInput: asInput(pick(raw, "tool_input", "toolInput", "args", "input")),
-    toolResponse: asInput(pick(raw, "tool_response", "toolResponse", "tool_output", "output", "result")),
+    toolResponse,
     prompt: asString(pick(raw, "prompt", "user_prompt", "message")),
     transcriptPath: asString(pick(raw, "transcript_path", "transcriptPath")),
     permissionMode: asString(pick(raw, "permission_mode", "permissionMode")),

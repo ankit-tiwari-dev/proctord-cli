@@ -20,6 +20,7 @@ import { DEFAULT_SESSION_ID, auditDbPath, proctordDir } from "../../core/src/ind
 export const EVENT_TYPE: Record<HookEventName, EventType> = {
   PreToolUse: "pre_tool",
   PostToolUse: "post_tool",
+  PostToolUseFailure: "post_tool",
   UserPromptSubmit: "user_prompt",
   Stop: "stop",
   SubagentStop: "subagent_stop",

@@ -19,6 +19,16 @@ export const CLAUDE_HOOK_EVENTS: HookEventSpec[] = [
   { event: "PreCompact", timeoutSeconds: 90 },
 ];
 
+/** Older versions ignore the whole settings file, and so every Proctord hook, when it names an event they do not know. */
+export const CLAUDE_IGNORES_UNKNOWN_EVENTS_SINCE = "2.1.101";
+const TOOL_FAILURE_HOOK: HookEventSpec = { event: "PostToolUseFailure", matcher: "*", timeoutSeconds: 15 };
+
+/** Whether this Claude Code version can be given the failed-call hook; an unknown version cannot. */
+export function takesToolFailureHook(version: string | undefined): boolean {
+  if (!version) return false;
+  return version.localeCompare(CLAUDE_IGNORES_UNKNOWN_EVENTS_SINCE, "en", { numeric: true }) >= 0;
+}
+
 /**
  * Installs hooks into `.claude/settings.local.json`: the command holds a machine-specific path,
  * and the local file is the one Claude Code keeps out of version control. Earlier versions wrote
@@ -27,6 +37,7 @@ export const CLAUDE_HOOK_EVENTS: HookEventSpec[] = [
 export function injectClaudeHooks(
   projectPath: string,
   cliCommand = defaultHookCommand(),
+  toolFailures = false,
 ): {
   success: boolean;
   settingsPath: string;
@@ -51,7 +62,7 @@ export function injectClaudeHooks(
 
   const added = mergeHookGroups(
     settings.hooks as Record<string, unknown>,
-    CLAUDE_HOOK_EVENTS,
+    toolFailures ? [...CLAUDE_HOOK_EVENTS, TOOL_FAILURE_HOOK] : CLAUDE_HOOK_EVENTS,
     (event) => `${cliCommand} ${event}`,
   );
   const written = writeJsonIfChanged(settingsPath, settings, local.raw);
