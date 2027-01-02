@@ -124,7 +124,6 @@ flowchart BT
     context["context<br/>summaries, handoff, pack"]
     daemon["daemon<br/>IPC server, recorder"]
     adapters["agent-adapters<br/>payload normalizers, hook client"]
-    verifier["verifier"]
     explanation["explanation<br/>diff summary, blast radius"]
     cli["cli<br/>the proctord command"]
 
@@ -135,12 +134,11 @@ flowchart BT
     context --> core & storage & intent & policy
     daemon --> core & storage & policy & adapters
     adapters --> core & daemon
-    verifier --> core & git & intent
     explanation --> core & git
-    cli --> core & storage & git & intent & policy & context & daemon & adapters & verifier & explanation
+    cli --> core & storage & git & intent & policy & context & daemon & adapters & explanation
 ```
 
-The `daemon` ↔ `agent-adapters` pair is a known cycle that the table allows (`CONSTRAINTS.md` → Known gaps). `verifier` and parts of `explanation` are decided for removal (D-20); see [section 14](#14-where-the-system-is-going).
+The `daemon` ↔ `agent-adapters` pair is a known cycle that the table allows (`CONSTRAINTS.md` → Known gaps).
 
 ## 5. One tool call, end to end
 
@@ -488,14 +486,11 @@ flowchart TB
 
 ## 14. Where the system is going
 
-These are decided (D-20 to D-24) and land as separate pull requests, removals first.
+These are decided (D-21 to D-24) and land as separate pull requests, removals first.
 
 ```mermaid
 flowchart LR
     subgraph remove["Removals (decided)"]
-        r1["verify + verifier package"]
-        r2["commit, coach, cost, backtrace"]
-        r3["explain's comprehension quiz"]
         r4["supervisor command + keychain"]
         r5["AI session summaries + PROCTORD_NESTED"]
         r6["dashboard: model providers,<br/>Settings, Plan & review, extension"]
@@ -511,13 +506,12 @@ flowchart LR
 
 | Decision | What changes                                                                                     | Tracked in                     |
 | -------- | ------------------------------------------------------------------------------------------------ | ------------------------------ |
-| D-20     | `verify`, `commit`, `coach`, `cost`, `backtrace` and the quiz go                                 | proctord-cli #27–#31           |
 | D-21     | No model calls, no keys: `proctord supervisor` and the keychain go; the dashboard's providers go | proctord-cli #32, Proctord #37 |
 | D-22     | Session summaries become deterministic only; `PROCTORD_NESTED` goes                              | proctord-cli #33               |
 | D-23     | The daemon writes each session's change summary to `audit.db`; the dashboard only reads it       | proctord-cli #34               |
 | D-24     | Design decisions are guarded by declared rules, in the hook and in CI                            | proctord-cli #40               |
 
-Once these land, the `daemon` writes one more table, `cli` loses six commands, and the dashboard's diff view shows each session's change summary, with no model and no `git` inside the container.
+Once these land, the `daemon` writes one more table, and the dashboard's diff view shows each session's change summary, with no model and no `git` inside the container.
 
 ## 15. Lessons learned
 
@@ -541,7 +535,7 @@ Each row is a real mistake from `ISSUE.md` or `docs/PITFALLS.md`, and what now s
 
 | What went wrong                                                                                                             | What changed                                                                  | Enforced by                                |
 | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------ |
-| `verify` said PASSED without running anything, and exited 0 (I-33); it could never pass from the CLI (I-47)                 | A command that fails exits non-zero; `verify` is being removed (D-20)         | `CommandResult` type; `exit-codes.test.ts` |
+| `verify` said PASSED without running anything, and exited 0 (I-33); it could never pass from the CLI (I-47)                 | A command that fails exits non-zero; `verify` is removed (D-20)               | `CommandResult` type; `exit-codes.test.ts` |
 | Six commands exited 0 on failure (I-39, I-68)                                                                               | `COMMANDS` only accepts a `CommandResult`                                     | the type, plus a test                      |
 | The dashboard showed sample data as if it were live (Proctord I-7); an unreadable log looked empty and safe (Proctord I-21) | Show the real state or an explicit error, never a placeholder that looks fine | page tests                                 |
 | `commit` staged every file, secrets included (I-6)                                                                          | Proctord does not author commits (D-20)                                       | removal                                    |
@@ -563,10 +557,10 @@ Each row is a real mistake from `ISSUE.md` or `docs/PITFALLS.md`, and what now s
 
 ### Product
 
-| What went wrong                                                                                                                                    | What changed                                                                      |
-| -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Features grew outside the core job: verify, commit, coach, cost, backtrace, an AI supervisor, an editor extension that never loaded (Proctord I-6) | D-17 names the four things Proctord owns; everything else is removed (D-20, D-21) |
-| A second model reviewing the first model's work cost tokens and could be wrong                                                                     | Decisions are guarded by deterministic rules instead (D-24)                       |
+| What went wrong                                                                                                                                    | What changed                                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Features grew outside the core job: verify, commit, coach, cost, backtrace, an AI supervisor, an editor extension that never loaded (Proctord I-6) | D-17 names the four things Proctord owns; features outside them are removed (D-20, D-21) or kept by a decision (D-36) |
+| A second model reviewing the first model's work cost tokens and could be wrong                                                                     | Decisions are guarded by deterministic rules instead (D-24)                                                           |
 
 ## 16. Glossary and further reading
 

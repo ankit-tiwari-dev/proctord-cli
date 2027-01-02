@@ -424,3 +424,9 @@ One entry per decision: what we chose, why, and what we gave up. Append new entr
 - **Decision:** `proctord init` reads the version (`claude --version`, or the installed package behind npm's Windows shim, which would need a shell to run) and adds the `PostToolUseFailure` hook only for 2.1.101 or later. For an older version, or one it cannot read, it installs every other hook and says what is missing.
 - **Why:** before 2.1.101, Claude Code ignored a whole settings file that named a hook event it did not know (its changelog), which would switch off every Proctord hook without a word. Missing failures in the log is the smaller loss.
 - **Cost:** `init` starts the `claude` program once, with `--version` only: no model and no prompt. Someone who uses Claude Code only inside an editor, with no `claude` on PATH, does not get the hook.
+
+## D-36 · `coach`, `cost`, `backtrace` and the `explain` quiz stay; amends D-20
+
+- **Decision:** of the removals in D-20, only `proctord commit` and `proctord verify` happen, in 0.5.0. `proctord coach`, `proctord cost`, `proctord backtrace` and the quiz in `proctord explain` stay. The old names of the removed commands exit 1 and say what to do instead. The `verification_runs` and `verification_findings` tables stay in `audit.db`, unused, so no recorded row is deleted.
+- **Why:** the two removed commands did harm or could not work: `commit` staged every file, secrets included (I-6), and `verify` could never pass (I-47). The others work and only read, and removing them would break their users for a smaller surface alone.
+- **Cost:** four features outside D-17 to keep tested and documented.

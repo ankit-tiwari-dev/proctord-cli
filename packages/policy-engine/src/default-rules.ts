@@ -105,7 +105,6 @@ export const CLI_COMMAND_SAFETY: Readonly<Record<string, CommandSafety>> = {
   start: "safe",
   status: "safe",
   "daemon-run": "safe",
-  verify: "safe",
   explain: "safe",
   audit: "safe",
   coach: "safe",

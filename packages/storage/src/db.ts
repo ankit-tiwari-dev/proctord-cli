@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { ModelUsage, Session, Specification, AuditEvent, VerificationReport } from "../../core/src/index.ts";
+import type { ModelUsage, Session, Specification, AuditEvent } from "../../core/src/index.ts";
 import { redactObject, redactSecrets } from "./redactor.ts";
 import { BlobStore, BLOB_THRESHOLD_BYTES } from "./blob.ts";
 
@@ -134,6 +134,7 @@ export class StorageEngine {
         created_at INTEGER NOT NULL
       );
 
+      -- Nothing writes the two verification tables since 0.5.0 (D-36); they keep the rows of older versions.
       CREATE TABLE IF NOT EXISTS verification_runs (
         id TEXT PRIMARY KEY,
         session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
@@ -512,49 +513,6 @@ export class StorageEngine {
       approvedAt: row.approved_at ? Number(row.approved_at) : undefined,
       createdAt: Number(row.created_at),
     };
-  }
-
-  // --- Verification Runs ---
-
-  public insertVerificationRun(report: VerificationReport): void {
-    const runStmt = this.db.prepare(`
-      INSERT INTO verification_runs (
-        id, session_id, spec_hash, git_commit_sha, overall_status,
-        deterministic_json, summary, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
-    runStmt.run(
-      report.id,
-      report.sessionId,
-      report.specHash,
-      report.gitCommitSha,
-      report.overallStatus,
-      JSON.stringify(report.deterministicResults),
-      report.summary,
-      report.createdAt,
-    );
-
-    const findingStmt = this.db.prepare(`
-      INSERT INTO verification_findings (
-        id, run_id, criterion_id, tier, verdict, evidence_json,
-        associated_test_file, rationale
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
-    for (const finding of report.findings) {
-      const findingId = `find_${Math.random().toString(36).slice(2, 10)}`;
-      findingStmt.run(
-        findingId,
-        report.id,
-        finding.criterionId,
-        finding.tier,
-        finding.verdict,
-        finding.evidence ? JSON.stringify(finding.evidence) : null,
-        finding.associatedTestFile ?? null,
-        finding.rationale,
-      );
-    }
   }
 
   // --- Context (intents, summaries, handoffs, capability snapshots) ---

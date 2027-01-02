@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { handleInit } from "./commands/init.ts";
 import { handleStartDaemon, handleStopDaemon, handleStatus, handleRunDaemon } from "./commands/daemon.ts";
 import { handleSpecCommand } from "./commands/spec.ts";
-import { handleVerifyCommand } from "./commands/verify.ts";
 import { handleExplainCommand } from "./commands/explain.ts";
 import { handleAuditCommand } from "./commands/audit.ts";
 import { handleHookCommand } from "./commands/hook.ts";
@@ -68,7 +67,6 @@ CONTEXT COMMANDS:
                                       Project notes injected into every new session
   capabilities                        MCP servers, skills, agents, hooks and where each came from
   spec <new|approve|show>  Manage specification and criteria
-  verify                   Run two-tier verification against active spec
   explain                  Analyze diff blast radius, dependencies, and risks
   audit <list|show>        Query persistent event audit trail
   coach "<prompt>"         Analyze prompt quality and get coaching suggestions
@@ -112,8 +110,6 @@ export const COMMANDS: Readonly<Record<string, (args: string[]) => CommandResult
     exitCode: await handleRunDaemon(flagValue(args, "--project") ?? process.cwd()),
   }),
   spec: (args) => handleSpecCommand(args[0], args.slice(1)),
-  // Exits 0 only when the report is PASSED.
-  verify: () => handleVerifyCommand(),
   explain: () => handleExplainCommand(),
   audit: (args) => handleAuditCommand(args[0], args.slice(1)),
   coach: (args) => handleCoachCommand(args),
@@ -126,6 +122,8 @@ export const COMMANDS: Readonly<Record<string, (args: string[]) => CommandResult
 /** Commands that are gone, and what to do instead, so a script that still calls one fails with the reason. */
 const REMOVED_COMMANDS: Readonly<Record<string, string>> = {
   commit: "`proctord commit` was removed in 0.5.0. Use `git add <files>` and `git commit`.",
+  verify:
+    "`proctord verify` was removed in 0.5.0. In Claude Code the Supervisor checks changed files against the approved spec: see `proctord supervisor setup`.",
 };
 
 export async function runCli(args: string[]): Promise<number> {

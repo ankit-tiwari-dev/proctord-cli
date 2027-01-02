@@ -57,7 +57,7 @@ Guides: [stop Claude Code reading `.env` files](https://ankit-tiwari-dev.github.
 - **Protects tests.** Changes that delete or weaken existing test assertions are blocked.
 - **Breaks loops.** When the same command fails the same way three times in a row, the next call needs human approval.
 - **Carries context between sessions.** It records what you asked for, summarises each session, and keeps handoff notes and project memory. A new session then starts with a short context pack.
-- **Verifies against a spec.** It runs deterministic checks plus an audit of each acceptance criterion in `.proctord/spec.md`, which needs file-and-line evidence.
+- **Checks work against your spec.** In Claude Code, with a Supervisor chosen, changed files are checked against the approved `.proctord/spec.md` and your written decisions.
 - **Explains a diff.** It shows changed symbols, blast radius, dependency changes and a short comprehension quiz.
 - **Tracks cost.** It shows token and dollar cost per turn from local Claude Code transcripts, and it has a prompt-quality coach.
 
@@ -120,7 +120,6 @@ proctord context                              # what a new session will be told
 proctord handoff --note "auth done, refresh tokens next"
 proctord memory add "integration tests need docker" --pin
 proctord spec approve "<your name>"
-proctord verify
 proctord explain
 proctord audit list
 proctord backtrace                            # turns, tokens and cost from local transcripts
