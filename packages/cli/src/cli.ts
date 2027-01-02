@@ -8,7 +8,6 @@ import { handleAuditCommand } from "./commands/audit.ts";
 import { handleHookCommand } from "./commands/hook.ts";
 import { handleCoachCommand } from "./commands/coach.ts";
 import { handleBacktraceCommand } from "./commands/backtrace.ts";
-import { handleCommitCommand } from "./commands/commit.ts";
 import { handleCostCommand } from "./commands/cost.ts";
 import { handlePauseCommand, handlePoliciesCommand, handleResumeCommand } from "./commands/policies.ts";
 import { handleCheckDesignCommand } from "./commands/check-design.ts";
@@ -74,7 +73,6 @@ CONTEXT COMMANDS:
   audit <list|show>        Query persistent event audit trail
   coach "<prompt>"         Analyze prompt quality and get coaching suggestions
   backtrace [transcript]   Reconstruct past agent sessions, turns, and token spend
-  commit "<subject>"       Create structured Git commit with agent trailers
   cost <model> <in> <out>  Calculate exact token dollar spend for a model turn
   hook <eventName>         Internal hook shim invoked by agent harnesses
 `;
@@ -120,16 +118,21 @@ export const COMMANDS: Readonly<Record<string, (args: string[]) => CommandResult
   audit: (args) => handleAuditCommand(args[0], args.slice(1)),
   coach: (args) => handleCoachCommand(args),
   backtrace: (args) => handleBacktraceCommand(args[0]),
-  commit: (args) => handleCommitCommand(args),
   cost: handleCostCommand,
   hook: async (args) => ({ output: "", exitCode: await handleHookCommand(args[0] || "PreToolUse", args.slice(1)) }),
   help: () => ok(HELP),
+};
+
+/** Commands that are gone, and what to do instead, so a script that still calls one fails with the reason. */
+const REMOVED_COMMANDS: Readonly<Record<string, string>> = {
+  commit: "`proctord commit` was removed in 0.5.0. Use `git add <files>` and `git commit`.",
 };
 
 export async function runCli(args: string[]): Promise<number> {
   if (args[0] === "--version" || args[0] === "-v") return print(ok(VERSION));
   const command = args[0] === "--help" || args[0] === "-h" ? "help" : args[0] || "help";
   const handler = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
+  if (!handler && Object.hasOwn(REMOVED_COMMANDS, command)) return print(failed(REMOVED_COMMANDS[command]));
   if (!handler) return print(failed(`Unknown command '${command}'.\n${HELP}`));
   return print(await handler(args.slice(1)));
 }

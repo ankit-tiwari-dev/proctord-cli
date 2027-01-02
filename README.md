@@ -59,7 +59,7 @@ Guides: [stop Claude Code reading `.env` files](https://ankit-tiwari-dev.github.
 - **Carries context between sessions.** It records what you asked for, summarises each session, and keeps handoff notes and project memory. A new session then starts with a short context pack.
 - **Verifies against a spec.** It runs deterministic checks plus an audit of each acceptance criterion in `.proctord/spec.md`, which needs file-and-line evidence.
 - **Explains a diff.** It shows changed symbols, blast radius, dependency changes and a short comprehension quiz.
-- **Tracks cost.** It shows token and dollar cost per turn from local Claude Code transcripts, a per-turn commit with metadata trailers, and a prompt-quality coach.
+- **Tracks cost.** It shows token and dollar cost per turn from local Claude Code transcripts, and it has a prompt-quality coach.
 
 ## What it is not
 

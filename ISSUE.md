@@ -55,11 +55,12 @@ Status flow: FOUND → IN PROGRESS → FIXED. Each entry: symptoms, root cause, 
 - **Root cause:** the test timed the first calls, which compile regexes, and asserted 1 ms although its name says 5 ms.
 - **Fix:** 20 warm-up calls, then the average of 200, against 5 ms.
 
-## I-6 · FOUND · `commitAgentTurn` stages every file with `git add --all`
+## I-6 · FIXED · `commitAgentTurn` stages every file with `git add --all`
 
 - **Symptoms:** a per-turn commit can pick up unrelated files, including secrets that are not ignored.
 - **Root cause:** `packages/git-analyzer/src/agent-commit-tracker.ts` runs `git add --all`. The product blocks that same command for agents (`RULE-GIT-STAGE-ALL` in `packages/policy-engine/src/catalog.ts`).
-- **Fix (decided, D-20):** `proctord commit` and `commitAgentTurn` are removed; Proctord does not stage files or author commits. Closes when the removal lands.
+- **Fix (D-20):** `proctord commit` and `commitAgentTurn` are removed; Proctord does not stage files or author commits. The old command name exits 1 and says so.
+- **Verification:** `regression: the removed commit command fails, says so and leaves the repository alone` in `packages/cli/tests/regressions.test.ts` (old: exit 0, and a new commit with everything staged).
 
 ## I-7 · FIXED · The README says MIT but there is no LICENSE file
 

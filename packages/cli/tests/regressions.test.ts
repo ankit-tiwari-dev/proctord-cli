@@ -50,12 +50,13 @@ function cli(cwd: string, home: string, args: string[]) {
   return { code: r.status, out: (r.stdout ?? "") + (r.stderr ?? "") };
 }
 
-function git(cwd: string, ...args: string[]): void {
+function git(cwd: string, ...args: string[]): string {
   const r = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], {
     cwd,
     encoding: "utf8",
   });
   assert.equal(r.status, 0, r.stderr);
+  return r.stdout.trim();
 }
 
 /** A git repo with one committed file and an uncommitted change to it. */
@@ -121,13 +122,18 @@ test("regression: explain reads the working-tree diff instead of an empty one", 
   }
 });
 
-test("regression: commit exits non-zero when it fails or has no subject", () => {
+test("regression: the removed commit command fails, says so and leaves the repository alone", () => {
   const s = scratch("commit");
   try {
-    assert.notEqual(cli(s.dir, s.home, ["commit"]).code, 0, "missing subject");
-    assert.notEqual(cli(s.dir, s.home, ["commit", "msg"]).code, 0, "not a git repo");
-    git(s.dir, "init", "-q");
-    assert.notEqual(cli(s.dir, s.home, ["commit", "msg"]).code, 0, "nothing to commit");
+    repoWithChange(s.dir);
+    writeFileSync(join(s.dir, ".env"), "TOKEN=x\n");
+    const head = git(s.dir, "rev-parse", "HEAD");
+    const r = cli(s.dir, s.home, ["commit", "msg"]);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /`proctord commit` was removed in 0\.5\.0/);
+    assert.doesNotMatch(r.out, /USAGE:/, "the reason is not buried in the help text");
+    assert.equal(git(s.dir, "rev-parse", "HEAD"), head);
+    assert.equal(git(s.dir, "diff", "--cached", "--name-only"), "", "nothing was staged");
   } finally {
     s.cleanup();
   }
