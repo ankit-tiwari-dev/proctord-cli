@@ -110,7 +110,6 @@ export const CLI_COMMAND_SAFETY: Readonly<Record<string, CommandSafety>> = {
   audit: "safe",
   coach: "safe",
   backtrace: "safe",
-  commit: "safe",
   cost: "safe",
   hook: "safe",
   help: "safe",
