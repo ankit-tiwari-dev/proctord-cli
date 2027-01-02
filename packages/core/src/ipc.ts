@@ -3,6 +3,8 @@ import type { PolicyAction } from "./policy.ts";
 export type HookEventName =
   | "PreToolUse"
   | "PostToolUse"
+  /** Claude Code sends this instead of PostToolUse when a call it started fails. */
+  | "PostToolUseFailure"
   | "UserPromptSubmit"
   | "Stop"
   | "SubagentStop"

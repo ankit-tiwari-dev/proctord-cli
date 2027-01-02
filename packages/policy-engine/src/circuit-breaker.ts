@@ -100,7 +100,8 @@ export class CircuitBreaker {
     }
   }
 
-  public recordExecutionResult(success: boolean, signature?: string): void {
+  /** `label` names the failure in the message shown when `signature` holds more than should be shown. */
+  public recordExecutionResult(success: boolean, signature?: string, label = signature): void {
     if (success) {
       this.state.consecutiveFailures = 0;
       this.state.lastFailureSignature = undefined;
@@ -117,7 +118,7 @@ export class CircuitBreaker {
     if (this.state.consecutiveFailures >= this.config.maxConsecutiveFailures) {
       this.trip(
         "REQUIRE_MANUAL_APPROVAL",
-        `Loop Detected: Same failure repeated ${this.state.consecutiveFailures} consecutive times (${signature || "unknown error"}). Halting agent to prevent token waste.`,
+        `Loop Detected: Same failure repeated ${this.state.consecutiveFailures} consecutive times (${label || "unknown error"}). Halting agent to prevent token waste.`,
       );
       this.state.consecutiveFailures = 0;
     }

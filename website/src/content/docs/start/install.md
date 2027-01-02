@@ -44,3 +44,5 @@ There is no build step for development: Node runs the TypeScript sources directl
 ## After moving or reinstalling
 
 `proctord init` writes the full path of the installed CLI into your agent's hook settings. After you move, reinstall or upgrade Proctord to a different folder, run `proctord init` again in each project.
+
+With Claude Code, `proctord init` also checks its version: recording calls that failed needs Claude Code 2.1.101 or later, with `claude` on your PATH. If that is missing, `init` says so and installs the other hooks.

@@ -2,15 +2,18 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { SpecManager } from "../../../intent/src/index.ts";
 import {
+  CLAUDE_IGNORES_UNKNOWN_EVENTS_SINCE,
   injectClaudeHooks,
   injectCodexHooks,
   injectOpenCodePlugin,
   readCodexHooksFile,
   readJsonObject,
   readOpenCodeConfig,
+  takesToolFailureHook,
 } from "../../../agent-adapters/src/index.ts";
 import { DEFAULT_PROJECT_CONFIG } from "../../../policy-engine/src/config.ts";
 import { auditDbPath, proctordDir } from "../../../core/src/index.ts";
+import { claudeVersion } from "../lib/claude-version.ts";
 
 /**
  * Creates `path` with `content` unless something is already there. One exclusive create rather than a check
@@ -38,7 +41,11 @@ function checkAgentConfigs(projectPath: string, targetAgent: string): void {
     readOpenCodeConfig(join(projectPath, ".opencode", "opencode.json"));
 }
 
-export function handleInit(options?: { projectPath?: string; agent?: string }): {
+export function handleInit(options?: {
+  projectPath?: string;
+  agent?: string;
+  claudeVersion?: () => string | undefined;
+}): {
   success: boolean;
   message: string;
 } {
@@ -80,8 +87,18 @@ export function handleInit(options?: { projectPath?: string; agent?: string }): 
   const messages: string[] = ["Initialized .proctord configuration and spec.md."];
 
   if (targetAgent === "claude" || targetAgent === "all") {
-    const claudeRes = injectClaudeHooks(projectPath);
+    const version = (options?.claudeVersion ?? claudeVersion)();
+    const toolFailures = takesToolFailureHook(version);
+    const claudeRes = injectClaudeHooks(projectPath, undefined, toolFailures);
     messages.push(`Claude Code: Installed ${claudeRes.addedHooksCount} hook(s) in .claude/settings.local.json.`);
+    if (!toolFailures) {
+      const why = version
+        ? `this is version ${version}, and ${CLAUDE_IGNORES_UNKNOWN_EVENTS_SINCE} or later is needed`
+        : `its version could not be read, and ${CLAUDE_IGNORES_UNKNOWN_EVENTS_SINCE} or later is needed`;
+      messages.push(
+        `Claude Code: ${why} to record failed calls. Everything else works. Once "claude --version" shows it, run "proctord init" again.`,
+      );
+    }
   }
 
   if (targetAgent === "codex" || targetAgent === "all") {
