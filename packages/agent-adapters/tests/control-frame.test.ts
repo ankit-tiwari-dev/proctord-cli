@@ -7,7 +7,8 @@ import { join } from "node:path";
 import { dispatchHook, sendDaemonControl } from "../src/hook-client.ts";
 import { normalizeHookPayload } from "../../core/src/index.ts";
 import { removeDir } from "../../cli/tests/remove-dir.ts";
-import { DAEMON_VERSION, SupervisorDaemon, type IPCEndpoint } from "../../daemon/src/index.ts";
+import { PROCTORD_VERSION } from "../../core/src/index.ts";
+import { SupervisorDaemon, type IPCEndpoint } from "../../daemon/src/index.ts";
 
 /** Writes one raw line to the daemon, the way any local process could, and returns its reply. */
 function sendRaw(endpoint: IPCEndpoint, frame: unknown): Promise<unknown> {
@@ -62,7 +63,7 @@ test("regression: an agent's hook payload with control:shutdown cannot stop the 
     assert.equal(shutdown, false, "a control frame without a token must be refused");
 
     const pong = await sendDaemonControl(lock.ipcTarget, "ping");
-    assert.equal(pong?.stdoutMessage, DAEMON_VERSION, "the daemon still answers a ping");
+    assert.equal(pong?.stdoutMessage, PROCTORD_VERSION, "the daemon still answers a ping");
 
     assert.equal(typeof lock.token, "string");
     assert.ok(lock.token.length >= 32, "the lock carries a per-start token");

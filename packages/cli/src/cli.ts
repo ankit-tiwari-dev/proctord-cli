@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { PROCTORD_VERSION } from "../../core/src/index.ts";
 import { handleInit } from "./commands/init.ts";
 import { handleStartDaemon, handleStopDaemon, handleStatus, handleRunDaemon } from "./commands/daemon.ts";
 import { handleSpecCommand } from "./commands/spec.ts";
@@ -24,13 +24,8 @@ function print(res: CommandResult): number {
   return res.exitCode;
 }
 
-// The package root sits three folders up both in the repo (packages/cli/src) and in the npm build (dist/cli/src).
-const VERSION = (
-  JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8")) as { version: string }
-).version;
-
 export const HELP = `
-Proctord v${VERSION}: rules and a supervisor for AI coding agents
+Proctord v${PROCTORD_VERSION}: rules and a supervisor for AI coding agents
 
 USAGE:
   proctord <command> [options]
@@ -127,7 +122,7 @@ const REMOVED_COMMANDS: Readonly<Record<string, string>> = {
 };
 
 export async function runCli(args: string[]): Promise<number> {
-  if (args[0] === "--version" || args[0] === "-v") return print(ok(VERSION));
+  if (args[0] === "--version" || args[0] === "-v") return print(ok(PROCTORD_VERSION));
   const command = args[0] === "--help" || args[0] === "-h" ? "help" : args[0] || "help";
   const handler = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
   if (!handler && Object.hasOwn(REMOVED_COMMANDS, command)) return print(failed(REMOVED_COMMANDS[command]));

@@ -6,6 +6,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { performance } from "node:perf_hooks";
 import {
+  PROCTORD_VERSION,
   toolOutcome,
   type AgentHookPayload,
   type AgentType,
@@ -40,8 +41,6 @@ export {
   isProcessAlive,
   type DaemonLock,
 } from "./lock.ts";
-
-export const DAEMON_VERSION = "0.2.0";
 
 export interface DaemonConfig {
   projectPath: string;
@@ -193,7 +192,7 @@ export class SupervisorDaemon {
       pid: process.pid,
       ipcTarget,
       startedAt: this.startTime,
-      version: DAEMON_VERSION,
+      version: PROCTORD_VERSION,
       token: this.controlToken,
     };
     writeFileSync(this.lockFilePath, JSON.stringify(lockData, null, 2));
@@ -232,7 +231,7 @@ export class SupervisorDaemon {
       activeSessionId: this.activeSessionId,
       databaseSizeBytes,
       connectedAgentsCount: this.knownSessions.size,
-      version: DAEMON_VERSION,
+      version: PROCTORD_VERSION,
     };
   }
 
@@ -276,7 +275,7 @@ export class SupervisorDaemon {
   /** Ping answers anyone; shutdown needs this start's token, because any local process can reach the socket. */
   public handleControlFrame(frame: DaemonControlFrame): HookVerdictResponse {
     if (frame.control === "ping") {
-      return { decision: "ALLOW", exitCode: 0, stdoutMessage: DAEMON_VERSION, latencyMs: 0 };
+      return { decision: "ALLOW", exitCode: 0, stdoutMessage: PROCTORD_VERSION, latencyMs: 0 };
     }
     if (frame.control === "shutdown" && tokenMatches(frame.token, this.controlToken)) {
       setImmediate(() => this.shutdownRequested?.());
